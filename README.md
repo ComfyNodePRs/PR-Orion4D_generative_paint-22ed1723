@@ -1,6 +1,7 @@
 # Orion4D Generative Paint
 
-<img width="2128" height="1132" alt="image" src="https://github.com/user-attachments/assets/0387d0cc-d0b8-4ad4-b46b-2c41f518c44f" />
+<img width="913" height="1092" alt="image" src="https://github.com/user-attachments/assets/1e536835-82e8-42d7-b003-7856b25082db" />
+<img width="1444" height="989" alt="image" src="https://github.com/user-attachments/assets/e14260a0-d6de-4859-ac37-ab8f4eb9dc67" />
 
 **Orion4D Generative Paint** est un custom node pour **ComfyUI** qui ajoute une interface de peinture avancée directement utilisable depuis le navigateur.
 
