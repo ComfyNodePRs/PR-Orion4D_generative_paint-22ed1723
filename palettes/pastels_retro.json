@@ -1,0 +1,14 @@
+{
+  "label": "Pastels Lumineux Rétro",
+  "colors": [
+    "#e0b7b7", "#edaaaa", "#e6c5c5", "#f0bbbb", "#ecd4d4", "#f4cccc", "#f2e2e2", "#f7dddd",
+    "#e0d6b7", "#eddcaa", "#e6dec5", "#f0e3bb", "#ece6d4", "#f4eacc", "#f2eee2", "#f7f1dd",
+    "#cce0b7", "#ccedaa", "#d6e6c5", "#d6f0bb", "#e0ecd4", "#e0f4cc", "#eaf2e2", "#eaf7dd",
+    "#b7e0c1", "#aaedbb", "#c5e6ce", "#bbf0c8", "#d4ecda", "#ccf4d6", "#e2f2e6", "#ddf7e3",
+    "#b7e0e0", "#aaeded", "#c5e6e6", "#bbf0f0", "#d4ecec", "#ccf4f4", "#e2f2e2", "#ddf7f7",
+    "#b7c1e0", "#aabbed", "#c5cee6", "#bbc8f0", "#d4daec", "#ccd6f4", "#e2e6f2", "#dde3f7",
+    "#cbb7e0", "#cbaaed", "#d6c5e6", "#d6bbf0", "#e0d4ec", "#e0ccf4", "#eae2f2", "#eaddf7",
+    "#e0b7d6", "#edaadc", "#e6c5de", "#f0bbe3", "#ecd4e6", "#f4ccea", "#f2e2ee", "#f7ddf1"
+  ],
+  "updatedAt": "2026-05-17T15:00:00"
+}

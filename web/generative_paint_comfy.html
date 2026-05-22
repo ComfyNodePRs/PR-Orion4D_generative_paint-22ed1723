@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Generative Paint Projects V3.3.0 for ComfyUI</title>
+
+<script>
+(function(){
+  const qs = new URLSearchParams(location.search);
+  const presetSizes = {
+    "1:1 — 2048x2048": [2048, 2048],
+    "16:9 — 3840x2160": [3840, 2160],
+    "9:16 — 2160x3840": [2160, 3840],
+    "4:5 — 2160x2700": [2160, 2700],
+    "3:2 — 3000x2000": [3000, 2000]
+  };
+  const formatMode = qs.get("format_mode") || "preset";
+  const formatPreset = qs.get("format_preset") || "1:1 — 2048x2048";
+  let width = parseInt(qs.get("width") || "2048", 10);
+  let height = parseInt(qs.get("height") || "2048", 10);
+  if (formatMode !== "manual" && presetSizes[formatPreset]) {
+    width = presetSizes[formatPreset][0];
+    height = presetSizes[formatPreset][1];
+  }
+  window.GP_COMFY_BOOT = {
+    enabled: true,
+    projectName: qs.get("project") || "",
+    nodeId: qs.get("node_id") || null,
+    formatMode,
+    formatPreset,
+    width: Number.isFinite(width) ? width : 2048,
+    height: Number.isFinite(height) ? height : 2048
+  };
+})();
+</script>
+
+  <style>
+    :root{
+      color-scheme: dark;
+      --bg:#080a12;
+      --bg-2:#0c1020;
+      --panel:rgba(18,24,44,.78);
+      --panel-solid:#11182c;
+      --panel-soft:rgba(255,255,255,.045);
+      --panel-hover:rgba(255,255,255,.075);
+      --text:#edf2ff;
+      --muted:#9da8c4;
+      --faint:#65708d;
+      --border:rgba(255,255,255,.11);
+      --accent:#8b5cf6;
+      --accent-2:#06b6d4;
+      --accent-3:#f59e0b;
+      --danger:#ef4444;
+      --ok:#22c55e;
+      --shadow:0 18px 55px rgba(0,0,0,.45);
+      --radius:18px;
+      --radius-sm:12px;
+      --input-h:38px;
+      --font:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    *{box-sizing:border-box}
+    html,body{width:100%;height:100%;margin:0;background:var(--bg);font-family:var(--font);color:var(--text);overflow:hidden;user-select:none}
+    body::before{content:"";position:fixed;inset:-20%;background:
+      radial-gradient(circle at 15% 8%, rgba(139,92,246,.28), transparent 28%),
+      radial-gradient(circle at 75% 12%, rgba(6,182,212,.22), transparent 24%),
+      radial-gradient(circle at 55% 85%, rgba(245,158,11,.12), transparent 26%),
+      linear-gradient(135deg,#070914 0%,#0b1022 46%,#070914 100%);z-index:-2}
+    body::after{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(to bottom,rgba(0,0,0,.4),rgba(0,0,0,.05));z-index:-1;pointer-events:none}
+
+    .app{display:grid;grid-template-columns:minmax(360px,430px) 1fr;width:100vw;height:100vh}
+    .sidebar{height:100vh;overflow:hidden;padding:14px;background:linear-gradient(180deg,rgba(14,19,37,.92),rgba(11,15,29,.82));border-right:1px solid var(--border);backdrop-filter:blur(22px);box-shadow:var(--shadow);scrollbar-gutter:stable}
+    .sidebar-shell{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;height:100%}
+    .tool-rail{display:flex;flex-direction:column;gap:10px;align-items:center;padding-top:2px}
+    .gp-link{display:block;width:52px;height:52px;border-radius:16px;overflow:hidden;border:1px solid var(--border);background:rgba(255,255,255,.05);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+    .gp-link img{width:100%;height:100%;display:block;object-fit:cover}
+    .tool-panel-stack{height:100%;overflow:auto;padding-right:6px;scrollbar-gutter:stable}
+    .sidebar::-webkit-scrollbar,.layer-list::-webkit-scrollbar{width:10px}.sidebar::-webkit-scrollbar-track,.layer-list::-webkit-scrollbar-track{background:rgba(255,255,255,.03)}.sidebar::-webkit-scrollbar-thumb,.layer-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border:3px solid transparent;background-clip:content-box;border-radius:99px}.sidebar::-webkit-scrollbar-thumb:hover,.layer-list::-webkit-scrollbar-thumb:hover{background:rgba(139,92,246,.7);border:3px solid transparent;background-clip:content-box}
+    .icon-btn{height:42px;padding:0;border:1px solid var(--border);background:var(--panel-soft);color:var(--text);border-radius:14px;cursor:pointer;font-size:1.08rem;display:grid;place-items:center;transition:.16s ease}.icon-btn:hover{background:var(--panel-hover);border-color:rgba(139,92,246,.55);transform:translateY(-1px)}.icon-btn.active{background:linear-gradient(135deg,rgba(139,92,246,.9),rgba(6,182,212,.6));border-color:transparent;color:white}.icon-btn.danger:hover{border-color:rgba(239,68,68,.65);background:rgba(239,68,68,.12)}
+    .tool-tab{width:52px;height:52px;font-size:1.2rem;border-radius:16px}
+    details.panel{border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);margin:0 0 12px 0;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.18)}
+    details.panel[open]{background:linear-gradient(180deg,rgba(23,31,55,.82),rgba(13,18,33,.78))}
+    .tool-panel{display:none}
+    .tool-panel.active{display:block}
+    summary{list-style:none;padding:14px 15px;display:none;align-items:center;justify-content:space-between;cursor:pointer;font-weight:700;letter-spacing:-.02em}summary::-webkit-details-marker{display:none}summary .hint{font-weight:500;font-size:.74rem;color:var(--faint)}summary::after{content:"⌄";color:var(--muted);transition:.16s ease}details[open] summary::after{transform:rotate(180deg)}
+    .panel-body{padding:0 15px 15px}.group{margin:12px 0}.label-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;gap:8px}.label-row label,.group>label{font-size:.78rem;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.value-pill{font-size:.76rem;color:var(--text);padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.08);font-variant-numeric:tabular-nums}.row{display:flex;align-items:center;gap:8px}.row.wrap{flex-wrap:wrap}.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mini{font-size:.75rem;color:var(--muted);line-height:1.35;margin-top:7px}
+    select,input[type="text"],input[type="number"]{width:100%;height:var(--input-h);border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.055);color:var(--text);padding:0 11px;font:inherit;font-size:.88rem;outline:none;transition:.16s ease}select:focus,input:focus{border-color:rgba(139,92,246,.7);box-shadow:0 0 0 3px rgba(139,92,246,.14)}select option{background:#11182c;color:var(--text)}input[type="color"]{width:42px;height:var(--input-h);border:1px solid var(--border);border-radius:12px;padding:3px;background:rgba(255,255,255,.055);cursor:pointer}.number{max-width:74px;text-align:center;font-variant-numeric:tabular-nums}
+    input[type="range"]{appearance:none;width:100%;height:6px;border-radius:999px;background:linear-gradient(90deg,rgba(139,92,246,.95),rgba(6,182,212,.85));outline:none}input[type="range"]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border:3px solid #11182c;border-radius:999px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.32);cursor:pointer}input[type="range"]::-moz-range-thumb{width:18px;height:18px;border:3px solid #11182c;border-radius:999px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.32);cursor:pointer}
+    button{height:var(--input-h);border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.06);color:var(--text);font:inherit;font-size:.86rem;font-weight:650;cursor:pointer;transition:.16s ease;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px}button:hover:not(:disabled){transform:translateY(-1px);border-color:rgba(139,92,246,.58);background:rgba(139,92,246,.18)}button.primary{border-color:transparent;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:white;box-shadow:0 10px 28px rgba(6,182,212,.14)}button.ghost{background:transparent}button:disabled{opacity:.45;cursor:not-allowed;transform:none}.rand-btn{width:var(--input-h);padding:0;flex:0 0 var(--input-h)}.rand-btn.active{background:rgba(139,92,246,.22);border-color:rgba(139,92,246,.75);color:#ddd2fe}.random-row{display:none;margin-top:8px}.random-row.active{display:flex}.random-row input{max-width:none}.random-row span{color:var(--faint)}
+    .palette,.image-library{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.swatch,.image-slot{aspect-ratio:1;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.055);cursor:pointer;position:relative;overflow:hidden;transition:.16s ease}.swatch:hover,.image-slot:hover{transform:scale(1.05);border-color:rgba(139,92,246,.7)}.swatch.empty::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 48%,rgba(255,255,255,.17) 49%,rgba(255,255,255,.17) 51%,transparent 52%)}.image-slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.image-slot.empty::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;color:var(--faint);font-weight:800}.preview-img{display:none;max-width:100%;max-height:86px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.04);object-fit:contain;padding:6px}
+    .layer-tools{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:10px}.layer-list{list-style:none;padding:0;margin:10px 0 0;height:calc(100dvh - 360px);min-height:420px;max-height:none;overflow:auto;border:1px solid var(--border);border-radius:16px;background:rgba(0,0,0,.14)}.layer-item{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:10px;border-bottom:1px solid rgba(255,255,255,.07);cursor:pointer}.layer-item:last-child{border-bottom:none}.layer-item:hover{background:rgba(255,255,255,.055)}.layer-item.active{background:linear-gradient(135deg,rgba(139,92,246,.25),rgba(6,182,212,.12));outline:1px solid rgba(139,92,246,.38)}.layer-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.layer-meta{font-size:.7rem;color:var(--faint)}.vis{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.06)}
+    .stage{position:relative;height:100vh;display:grid;grid-template-rows:auto 1fr;background:linear-gradient(135deg,rgba(255,255,255,.035),transparent 48%)}.topbar{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid var(--border);background:rgba(8,10,18,.58);backdrop-filter:blur(18px)}.status{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.status-pill{font-size:.76rem;color:var(--muted);padding:7px 10px;border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,.05)}.status-pill strong{color:var(--text);font-weight:750}.canvas-wrap{position:relative;overflow:hidden;cursor:crosshair}.canvas-wrap.dragover{outline:2px dashed var(--accent-2);outline-offset:-16px;background:rgba(6,182,212,.06)}canvas{position:absolute;display:block;transform-origin:top left;image-rendering:auto}.artboard-shadow{position:absolute;pointer-events:none;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 24px 90px rgba(0,0,0,.55);transform-origin:top left;border-radius:2px}.toast{position:absolute;right:18px;bottom:18px;max-width:360px;padding:12px 14px;border:1px solid var(--border);border-radius:16px;background:rgba(17,24,44,.88);backdrop-filter:blur(18px);box-shadow:var(--shadow);color:var(--text);font-size:.86rem;line-height:1.35;opacity:0;transform:translateY(8px);transition:.18s ease;pointer-events:none}.toast.show{opacity:1;transform:translateY(0)}
+    @media (max-width:920px){.app{grid-template-columns:1fr}.sidebar{position:absolute;z-index:10;width:min(390px,92vw);height:100vh;transform:translateX(-101%);transition:.2s ease}.sidebar.open{transform:none}.topbar{padding-left:62px}.mobile-menu{display:grid!important}.canvas-wrap{height:calc(100vh - 58px)}}.mobile-menu{display:none;position:absolute;left:14px;top:10px;z-index:20}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+
+
+    /* V2.4 layout fixes */
+    .sidebar{height:100dvh;overflow:hidden;overscroll-behavior:contain;min-height:0;padding-bottom:14px}
+    details.panel{overflow:visible}
+    .topbar{height:auto;min-height:58px;gap:12px;align-items:center;flex-wrap:wrap}
+    .top-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .top-toolbar .icon-btn{width:42px;min-width:42px;flex:0 0 42px}
+    .toolbar-dot{color:var(--faint);font-weight:900;padding:0 5px;line-height:1}
+    .top-help{font-size:.72rem;color:var(--faint)}
+    .palette-tools{display:grid;grid-template-columns:1fr;gap:8px}
+    @media (max-width:920px){.sidebar{height:100dvh}.topbar{padding-left:62px}.top-toolbar{order:2;width:100%}}
+
+    .app-logo{display:block;width:52px;height:52px;border-radius:16px;overflow:hidden;border:1px solid var(--border);background:rgba(255,255,255,.05);box-shadow:0 8px 24px rgba(0,0,0,.22);pointer-events:none}
+    .app-logo img{width:100%;height:100%;display:block;object-fit:cover}
+    .grid-overlay{position:absolute;display:block;transform-origin:top left;pointer-events:none;z-index:3;opacity:.35;mix-blend-mode:screen}
+    #artCanvas{z-index:1}.artboard-shadow{z-index:0}#previewCanvas{z-index:4}
+    .handle-note{padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid var(--border)}
+  
+    /* V2.9 transform/panel additions */
+    .layer-tools-4{grid-template-columns:repeat(6,1fr)}
+    .layer-item{grid-template-columns:26px 30px 1fr auto}
+    .layer-check{accent-color:#8b5cf6}
+    .layer-item.drag-over{outline:2px solid rgba(125,211,252,.85);background:rgba(125,211,252,.08)}
+    .gp-transform-popover{position:fixed;right:22px;top:74px;z-index:100000;width:min(420px,calc(100vw - 44px));max-height:calc(100vh - 120px);overflow:auto;padding:14px;border:1px solid rgba(255,255,255,.14);border-radius:20px;background:rgba(10,15,28,.94);box-shadow:0 24px 80px rgba(0,0,0,.48);backdrop-filter:blur(18px)}
+    .gp-transform-popover h3{margin:0 0 10px;font-size:1rem}
+    .gp-transform-popover .row-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .gp-transform-popover .row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+    .gp-transform-popover label{display:grid;gap:5px;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+    .gp-transform-popover input,.gp-transform-popover select{width:100%}
+    .gp-transform-popover .panel-actions{display:flex;gap:8px;margin-top:12px}
+    .gp-transform-popover .panel-actions button{flex:1}
+    .layer-toggle,.layer-eye{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);cursor:pointer;font-size:.8rem}
+    .layer-tools{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+
+  
+    .transform-popover{position:fixed;right:22px;top:86px;z-index:99999;width:330px;max-width:calc(100vw - 44px);padding:14px;border:1px solid var(--border);border-radius:18px;background:rgba(13,18,33,.96);box-shadow:0 22px 80px rgba(0,0,0,.55);backdrop-filter:blur(18px);color:var(--text)}
+    .transform-popover .popover-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+    .transform-popover .popover-head button{width:32px;height:32px;border-radius:10px}
+    .transform-popover label{display:grid;gap:5px;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+    .transform-popover input,.transform-popover select{width:100%;height:34px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text);padding:0 9px}
+    .transform-popover button{margin-top:8px;width:100%;height:34px;border-radius:10px}
+    .gp-params-popover{width:min(420px,calc(100vw - 44px));max-height:calc(100vh - 120px);overflow:auto}
+    .gp-params-popover-body details.panel{margin:0;background:transparent;box-shadow:none;border:0}
+
+    .toolbar-spacer{flex:1 1 auto}
+    .save-close-btn{min-width:46px;background:linear-gradient(135deg,rgba(34,197,94,.88),rgba(6,182,212,.62));border-color:transparent;color:white}
+    .gradient-color-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.gradient-color-slot{position:relative;height:54px;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.06);cursor:pointer;overflow:hidden;display:flex;align-items:flex-end;justify-content:flex-start;padding:8px;transition:.16s ease}.gradient-color-slot:hover{transform:translateY(-1px);border-color:rgba(139,92,246,.58)}.gradient-color-slot.active{outline:2px solid rgba(6,182,212,.75);border-color:rgba(6,182,212,.8);box-shadow:0 0 0 3px rgba(6,182,212,.12) inset}.gradient-color-slot .slot-name{position:relative;z-index:1;font-size:.72rem;font-weight:700;padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.42);color:#fff}.gradient-color-slot.disabled{opacity:.45;filter:saturate(.45);cursor:default}.gradient-picker-hidden{position:fixed;left:0;top:0;width:1px;height:1px;opacity:.01;pointer-events:auto;z-index:-1}
+    .gradient-preview-box{position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;transform:none!important;width:100%;max-width:100%;height:42px;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.04);overflow:hidden;display:block}.gradient-stop-row{display:grid;grid-template-columns:84px 1fr 44px;align-items:center;gap:8px;margin:7px 0}.gradient-stop-row label{font-size:.74rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.gradient-stop-row output{font-size:.75rem;color:var(--text);font-variant-numeric:tabular-nums;text-align:right}.gradient-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gradient-actions button{width:100%}
+    .effect-popover,.gp-effects-popover{position:fixed;right:22px;top:74px;z-index:100000;width:min(380px,calc(100vw - 44px));max-height:calc(100vh - 120px);overflow:auto;padding:14px;border:1px solid var(--border);border-radius:18px;background:rgba(13,18,33,.96);box-shadow:0 22px 80px rgba(0,0,0,.55);backdrop-filter:blur(18px);color:var(--text)}
+    .effect-popover .popover-head,.gp-effects-popover .popover-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+    .effect-popover .popover-head button,.gp-effects-popover .popover-head button{width:32px;height:32px;border-radius:10px}
+    .effect-popover label,.gp-effects-popover label{display:grid;gap:5px;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+    .effect-popover .panel-actions,.gp-effects-popover .panel-actions{display:flex;gap:8px;margin-top:12px}
+    .effect-popover .panel-actions button,.gp-effects-popover .panel-actions button{flex:1}
+    .lasso-active-hint{color:#bae6fd}
+
+    .effect-param-row{display:grid;grid-template-columns:1fr minmax(84px,120px);align-items:center;gap:8px;margin:8px 0}.effect-param-row label{font-size:.74rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.effect-param-row input,.effect-param-row select{height:34px}.effect-script-badge{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 9px;border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,.055);font-size:.72rem;color:var(--muted)}.effect-json-params{min-height:82px;width:100%;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.055);color:var(--text);padding:10px;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical}.layer-mute{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);cursor:pointer;font-size:.72rem;font-weight:800;color:var(--muted)}.layer-mute.active{background:rgba(245,158,11,.2);border-color:rgba(245,158,11,.65);color:#fde68a}.layer-alpha-lock{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);cursor:pointer;font-size:.78rem;color:var(--muted)}.layer-alpha-lock.locked{background:rgba(34,197,94,.18);border-color:rgba(34,197,94,.55);color:#bbf7d0}.layer-item{grid-template-columns:26px 30px 30px 30px 1fr auto}
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside id="controls" class="sidebar">
+      <div class="sidebar-shell">
+        <div class="tool-rail">
+          <div class="app-logo" title="Generative Paint"><img src="/generative_paint_projects/static/gp.jpg" alt="GP"></div>
+          <button class="icon-btn tool-tab active" data-panel="panel-shapes" data-tool-launch="draw" title="Shapes / Draw">🔷</button>
+          <button class="icon-btn tool-tab" data-panel="panel-color" title="Colors">🎨</button>
+          <button id="gradientToolTab" class="icon-btn tool-tab" data-panel="panel-gradient" data-tool-launch="gradient" title="Gradient">🌈</button>
+          <button id="effectsToolTab" class="icon-btn tool-tab" data-panel="panel-effects" title="Effects scripts">⚡</button>
+          <button class="icon-btn tool-tab" data-panel="panel-symmetry" title="Symmetry">🪞</button>
+          <button class="icon-btn tool-tab" data-panel="panel-grid" title="Grid & snapping">▦</button>
+          <button class="icon-btn tool-tab" data-panel="panel-presets" title="Presets">⚙</button>
+          <button class="icon-btn tool-tab" data-panel="panel-layers" title="Layers">🗂</button>
+          <button class="icon-btn tool-tab" data-panel="panel-projects" title="Project & export">💾</button>
+        </div>
+        <div class="tool-panel-stack">
+          <div style="display:none"><label for="canvasRatio">Format</label><select id="canvasRatio"><option value="1:1">1:1 — 2048 × 2048</option><option value="16:9">16:9 — 3840 × 2160</option><option value="9:16">9:16 — 2160 × 3840</option><option value="4:5">4:5 — 2160 × 2700</option><option value="3:2">3:2 — 3000 × 2000</option></select></div>
+
+          <details id="panel-shapes" class="panel tool-panel active" open>
+            <summary>Shapes <span class="hint">source</span></summary>
+            <div class="panel-body">
+              <div id="stampShapeGroup" class="group"><label for="shapeType">Brush stamp type</label><select id="shapeType"><option value="line">Line</option><option value="circle">Circle / ellipse</option><option value="rectangle">Rectangle</option><option value="triangle">Triangle</option><option value="star">Star</option><option value="hexagon">Hexagon</option><option value="octagon">Octagon</option><option value="text">Text</option><option value="importedImage">Imported image</option></select></div><div id="circleToolGroup" class="group" style="display:none"><label>Circle brush options</label><div class="group"><label for="circleBehavior">Shape behavior</label><select id="circleBehavior"><option value="brush">Brush</option><option value="freehand">Freehand</option><option value="parametric">Parametric</option></select></div><div class="group"><label for="circleDrawMode">Shape style</label><select id="circleDrawMode"><option value="outline">Outline</option><option value="fill">Fill</option></select></div><label class="mini" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="circlePerfect" checked> Perfect circle</label><div class="row" style="margin-top:8px"><input type="number" id="circleToolWidth" min="1" max="8192" step="1" value="256" title="Width"><input type="number" id="circleToolHeight" min="1" max="8192" step="1" value="256" title="Height"></div><div id="circleParametricOptions" class="group" style="display:none"><label>Parametric options</label><label class="mini" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="circleParametricBrush"> Brush</label><p class="mini">Brush uses the standard stamp behavior: color, opacity, rotation, offset, branches, symmetry, step and smoothing. Width/height stay parametric.</p></div><p class="mini">Brush stamps while painting. Freehand draws one shape by dragging. Parametric places a centered shape on click. If Brush is enabled, it paints like the regular brush while keeping parametric width/height.</p></div><div id="rectangleToolGroup" class="group" style="display:none"><label>Rectangle brush options</label><div class="group"><label for="rectangleBehavior">Shape behavior</label><select id="rectangleBehavior"><option value="brush">Brush</option><option value="freehand">Freehand</option><option value="parametric">Parametric</option></select></div><div class="group"><label for="rectangleDrawMode">Shape style</label><select id="rectangleDrawMode"><option value="outline">Outline</option><option value="fill">Fill</option></select></div><div class="row" style="margin-top:8px"><input type="number" id="rectangleToolWidth" min="1" max="8192" step="1" value="512" title="Width"><input type="number" id="rectangleToolHeight" min="1" max="8192" step="1" value="256" title="Height"></div><div id="rectangleParametricOptions" class="group" style="display:none"><label>Parametric options</label><label class="mini" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="rectangleParametricBrush"> Brush</label><p class="mini">Brush uses the standard stamp behavior: color, opacity, rotation, offset, branches, symmetry, step and smoothing. Width/height stay parametric.</p></div><p class="mini">Brush stamps while painting. Freehand draws one rectangle by dragging. Parametric places a centered rectangle on click. If Brush is enabled, it paints like the regular brush while keeping parametric width/height.</p></div><div id="fillToolGroup" class="group" style="display:none"><label for="fillMode">Fill tool</label><select id="fillMode"><option value="entire">Entire layer canvas</option><option value="existing">Existing pixels only</option><option value="transparent">Transparent areas only</option></select><p class="mini">Click the canvas with the bucket tool to fill the active layer using the selected color.</p></div>
+              <div id="textInputGroup" class="group" style="display:none"><label for="textShapeInput">Text</label><input id="textShapeInput" type="text" value="Art"><div class="group"><label for="textFontFamily">Font</label><select id="textFontFamily"></select></div></div>
+              <div id="imageImportGroup" class="group" style="display:none"><label>Active image</label><div class="row"><button id="importImageButton" class="primary" style="flex:1">Import image</button><button id="clearActiveImageButton" title="Clear selection">×</button></div><img id="importedImagePreview" class="preview-img" alt="Active image"><p class="mini">Drop an image on the canvas or import it here. Shift-click an empty slot to add it to the library.</p><div class="group"><label for="colorMapMode">Color mapping mode</label><select id="colorMapMode"><option value="none">None</option><option value="blackFull">Black = full color</option><option value="whiteFull">White = full color</option><option value="tint">Tint</option><option value="alphaLuminance">Alpha from luminance</option></select></div><div class="group"><label for="placeImageMode">Load image into active layer</label><select id="placeImageMode"><option value="crop">Crop to canvas</option><option value="fitWidth">Fit width</option><option value="fitHeight">Fit height</option><option value="contain">Center without cropping</option></select><button id="placeImportedImageButton" class="primary" style="width:100%;margin-top:8px">Place into active layer</button></div><div class="group"><label for="userImageSelect">user_images/ at node root</label><div class="row"><select id="userImageSelect"></select><button id="refreshUserImagesButton" title="Refresh">↻</button></div></div><div class="group"><label>user_images thumbnails</label><div id="userImagesGrid" class="image-library"></div></div></div>
+              <div id="imageLibraryGroup" class="group" style="display:none"><label>Image library</label><div id="imageLibrary" class="image-library"></div></div>
+            </div>
+          </details>
+
+          <details id="panel-color" class="panel tool-panel" open>
+            <summary>Colors <span class="hint">palette</span></summary>
+            <div class="panel-body">
+              <div class="group"><label>Canvas color</label><div class="row"><input type="color" id="bgColor" value="#050816"><input type="text" id="bgColorText" value="#050816"></div><label class="mini" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="bgTransparent"> Transparent canvas with checkerboard</label></div>
+              <div class="group"><label for="colorMode">Color mode</label><select id="colorMode"><option value="fixed">Fixed color</option><option value="random">Full random</option><option value="hsl">Progressive HSL cycle</option><option value="paletteRandom">Palette random</option></select></div>
+              <div class="group"><label>Fixed color</label><div class="row"><input type="color" id="fixedColor" value="#ffffff"><input type="text" id="fixedColorText" value="#ffffff"></div></div>
+              <div class="group"><label>Palette</label><div id="colorPalette" class="palette"></div><p class="mini">64 slots. Click: choose • Shift-click: save active color • Right-click: clear.</p></div>
+              <div class="palette-tools">
+                <div class="group"><label for="serverPaletteSelect">Palettes / node root</label><select id="serverPaletteSelect"></select></div>
+                <div class="group"><label for="serverPaletteName">Palette name</label><input type="text" id="serverPaletteName" value="palette"></div>
+                <div class="grid-3"><button id="serverLoadPaletteButton">Import</button><button id="serverSavePaletteButton">Export</button><button id="serverDeletePaletteButton">Delete</button></div>
+              </div>
+              <div class="grid-2" style="display:none"><button id="exportPaletteButton">Local export</button><button id="importPaletteButton">Local import</button></div>
+              <input id="paletteExportName" class="sr-only" value="color_palette" aria-hidden="true">
+            </div>
+          </details>
+
+          <details id="panel-gradient" class="panel tool-panel" open>
+            <summary>Gradient <span class="hint">gradient</span></summary>
+            <div class="panel-body">
+              <button id="gradientToolButton" class="primary" style="width:100%">Activate Gradient Tool</button>
+              <div class="group"><label for="gradientMode">Gradient mode</label><select id="gradientMode"><option value="colorTransparent">1 color → transparent</option><option value="two" selected>2 colors</option><option value="three">3 colors</option><option value="eraser">Dégradé eraser</option></select></div>
+              <div class="group"><label for="gradientShape">Gradient type</label><select id="gradientShape"><option value="linear" selected>Linear</option><option value="radial">Radial</option><option value="angular">Angular</option><option value="reflected">Reflected</option><option value="diamond">Diamond</option></select></div>
+              <div class="group"><label class="row" style="justify-content:flex-start"><input type="checkbox" id="gradientExistingPixelsOnly" style="width:auto;height:auto"> Existing pixels only</label><p class="mini">Fills only existing pixels and preserves transparent areas.</p></div>
+              <div class="group" id="gradientIntensityGroup" style="display:none"><div class="label-row"><label for="gradientIntensity">Erase intensity</label><span id="gradientIntensityValue" class="value-pill">100%</span></div><input type="range" id="gradientIntensity" min="0" max="100" step="1" value="100"><p class="mini">0 = no erase, 100 = maximum erase.</p></div>
+              <div class="group"><label>Preview</label><canvas id="gradientPreview" class="gradient-preview-box" width="320" height="42"></canvas><div class="gradient-actions" style="margin-top:8px"><button id="gradientReverseButton" type="button">⇄ Inverser</button><button id="gradientResetStopsButton" type="button">Reset stops</button></div></div>
+              <div class="group"><label>Gradient colors</label><div id="gradientColorSlots" class="gradient-color-slots"><button type="button" id="gradientColorSlot1" class="gradient-color-slot active"><span class="slot-name">Color 1</span></button><button type="button" id="gradientColorSlot2" class="gradient-color-slot"><span class="slot-name">Color 2</span></button><button type="button" id="gradientColorSlot3" class="gradient-color-slot"><span class="slot-name">Color 3</span></button></div><p id="gradientColorHelp" class="mini">Single-click a slot to select the color to edit. Double-click to open the picker. You can also click a swatch in the palette below.</p><input type="color" id="gradientColor1" class="gradient-picker-hidden" value="#ffffff"><input type="color" id="gradientColor2" class="gradient-picker-hidden" value="#000000"><input type="color" id="gradientColor3" class="gradient-picker-hidden" value="#ff00ff"></div>
+              <div class="group" id="gradientStopControls"><label>Stop positions</label><div class="gradient-stop-row" id="gradientStopRow1"><label id="gradientStopLabel1" for="gradientStop1">Stop 1</label><input type="range" id="gradientStop1" min="0" max="100" step="1" value="0"><output id="gradientStopValue1">0%</output></div><div class="gradient-stop-row" id="gradientStopRow2"><label id="gradientStopLabel2" for="gradientStop2">Stop 2</label><input type="range" id="gradientStop2" min="0" max="100" step="1" value="100"><output id="gradientStopValue2">100%</output></div><div class="gradient-stop-row" id="gradientStopRow3"><label id="gradientStopLabel3" for="gradientStop3">Stop 3</label><input type="range" id="gradientStop3" min="0" max="100" step="1" value="50"><output id="gradientStopValue3">50%</output></div></div>
+              <div class="palette-tools">
+                <div class="group"><label for="serverGradientSelect">Gradient presets / node root</label><select id="serverGradientSelect"></select></div>
+                <div class="group"><label for="serverGradientName">Gradient name</label><input type="text" id="serverGradientName" value="gradient"></div>
+                <div class="grid-3"><button id="serverLoadGradientButton">Load</button><button id="serverSaveGradientButton">Save</button><button id="serverDeleteGradientButton">Delete</button></div>
+              </div>
+              <div class="group"><label>Gradient palette</label><div id="gradientColorPalette" class="palette"></div><p class="mini">Click a color to send it to the active slot. Shift-click saves the active slot color into an empty/target slot. Right-click clears a slot.</p></div>
+              <div class="palette-tools">
+                <div class="group"><label for="gradientServerPaletteSelect">Palettes / node root</label><select id="gradientServerPaletteSelect"></select></div>
+                <div class="group"><label for="gradientServerPaletteName">Palette name</label><input type="text" id="gradientServerPaletteName" value="palette"></div>
+                <div class="grid-3"><button id="gradientServerLoadPaletteButton">Import</button><button id="gradientServerSavePaletteButton">Export</button><button id="gradientServerDeletePaletteButton">Delete</button></div>
+              </div>
+              <p class="mini">Click-drag on the canvas to place the gradient. If a selection exists, the gradient stays constrained to that area.</p>
+            </div>
+          </details>
+
+          <details id="panel-effects" class="panel tool-panel" open>
+            <summary>Effects <span class="hint">scripts</span></summary>
+            <div class="panel-body">
+              <div class="group"><label for="effectScriptSelect">Effect script</label><div class="row"><select id="effectScriptSelect"></select><button id="refreshEffectsButton" title="Refresh effect scripts">↻</button></div><div id="effectScriptBadge" class="effect-script-badge">No script loaded</div><p id="effectHelp" class="mini">Drop effect_*.js, effect_*.py, *.gp_effect.js or *.gp_effect.py files in the custom node root, or in effects/.</p></div>
+              <div class="group"><label>Script parameters</label><div id="effectParamsContainer"></div><textarea id="effectJsonParams" class="effect-json-params" spellcheck="false">{}</textarea><p class="mini">Scripts may expose a params schema. The JSON box is kept for advanced parameters.</p></div>
+              <button id="applyScriptEffectButton" class="primary" style="width:100%">Apply script effect to active layer</button>
+              <p class="mini">Effects are applied to the active layer. If a selection exists, the result is constrained to that selection. If the layer transparency is locked, the original alpha is preserved.</p>
+            </div>
+          </details>
+
+          <details id="panel-params" class="panel tool-panel" open>
+            <summary>Generative settings <span class="hint">random</span></summary>
+            <div class="panel-body" id="paramControls">
+              <div class="group param" data-param="rotate"><div class="label-row"><label>Rotation</label><span id="rotateValue" class="value-pill">0°</span></div><div class="row"><input type="range" id="rotate" min="0" max="360" step="1" value="0"><input class="number" type="number" id="rotateNumberInput" min="0" max="360" step="1" value="0"><button class="rand-btn" data-param="rotate" title="Randomize">🎲</button></div><div class="row random-row" id="rotateRandomRange"><input type="number" id="rotateMinRandom" value="0" min="0" max="359" step="1"><span>—</span><input type="number" id="rotateMaxRandom" value="360" min="1" max="360" step="1"></div></div>
+              <div class="group param" data-param="opacity"><div class="label-row"><label>Stamp opacity</label><span id="opacityValue" class="value-pill">1</span></div><div class="row"><input type="range" id="opacity" min="0.05" max="1" step="0.05" value="1"><input class="number" type="number" id="opacityNumberInput" min="0.05" max="1" step="0.05" value="1"><button class="rand-btn" data-param="opacity" title="Randomize">🎲</button></div><div class="row random-row" id="opacityRandomRange"><input type="number" id="opacityMinRandom" value="0.1" min="0.05" max="0.95" step="0.05"><span>—</span><input type="number" id="opacityMaxRandom" value="1" min="0.1" max="1" step="0.05"></div></div>
+              <div class="group param" data-param="branches"><div class="label-row"><label>Radial copies</label><span id="branchesValue" class="value-pill">1</span></div><div class="row"><input type="range" id="branches" min="1" max="96" step="1" value="1"><input class="number" type="number" id="branchesNumberInput" min="1" max="96" step="1" value="1"><button class="rand-btn" data-param="branches" title="Randomize">🎲</button></div><div class="row random-row" id="branchesRandomRange"><input type="number" id="branchesMinRandom" value="3" min="1" max="95" step="1"><span>—</span><input type="number" id="branchesMaxRandom" value="16" min="2" max="96" step="1"></div></div>
+              <div class="group param" data-param="offset"><div class="label-row"><label>Offset</label><span id="offsetValue" class="value-pill">0px</span></div><div class="row"><input type="range" id="offset" min="0" max="4000" step="1" value="0"><input class="number" type="number" id="offsetNumberInput" min="0" max="4000" step="1" value="0"><button class="rand-btn" data-param="offset" title="Randomize">🎲</button></div><div class="row random-row" id="offsetRandomRange"><input type="number" id="offsetMinRandom" value="0" min="0" max="3999" step="1"><span>—</span><input type="number" id="offsetMaxRandom" value="280" min="1" max="4000" step="1"></div></div>
+              <div class="group param" data-param="lineWidth"><div class="label-row"><label>Stroke width</label><span id="lineWidthValue" class="value-pill">2pt</span></div><div class="row"><input type="range" id="lineWidth" min="1" max="80" step="1" value="2"><input class="number" type="number" id="lineWidthNumberInput" min="1" max="80" step="1" value="2"><button class="rand-btn" data-param="lineWidth" title="Randomize">🎲</button></div><div class="row random-row" id="lineWidthRandomRange"><input type="number" id="lineWidthMinRandom" value="1" min="1" max="79" step="1"><span>—</span><input type="number" id="lineWidthMaxRandom" value="12" min="2" max="80" step="1"></div></div>
+              <div class="group param" data-param="shapeSize"><div class="label-row"><label id="shapeSizeLabel">Size</label><span id="shapeSizeValue" class="value-pill">80px</span></div><div class="row"><input type="range" id="shapeSize" min="4" max="5000" step="1" value="80"><input class="number" type="number" id="shapeSizeNumberInput" min="4" max="5000" step="1" value="80"><button class="rand-btn" data-param="shapeSize" title="Randomize">🎲</button></div><div class="row random-row" id="shapeSizeRandomRange"><input type="number" id="shapeSizeMinRandom" value="20" min="4" max="4999" step="1"><span>—</span><input type="number" id="shapeSizeMaxRandom" value="480" min="5" max="5000" step="1"></div></div>
+              <div class="group param" data-param="step"><div class="label-row"><label>Brush spacing</label><span id="stepValue" class="value-pill">1px</span></div><div class="row"><input type="range" id="step" min="1" max="600" step="1" value="1"><input class="number" type="number" id="stepNumberInput" min="1" max="600" step="1" value="1"><button class="rand-btn" data-param="step" title="Randomize">🎲</button></div><div class="row random-row" id="stepRandomRange"><input type="number" id="stepMinRandom" value="1" min="1" max="599" step="1"><span>—</span><input type="number" id="stepMaxRandom" value="80" min="1" max="600" step="1"></div><p class="mini">Spacing is interpolated. Use 1 for a continuous drawing brush; higher values place stamps farther apart.</p></div><div class="group param" data-param="smoothing"><div class="label-row"><label>Smoothing</label><span id="smoothingValue" class="value-pill">0%</span></div><div class="row"><input type="range" id="smoothing" min="0" max="95" step="1" value="0"><input class="number" type="number" id="smoothingNumberInput" min="0" max="95" step="1" value="0"><button class="rand-btn" data-param="smoothing" title="Randomize">🎲</button></div><div class="row random-row" id="smoothingRandomRange"><input type="number" id="smoothingMinRandom" value="0" min="0" max="94" step="1"><span>—</span><input type="number" id="smoothingMaxRandom" value="40" min="1" max="95" step="1"></div><p class="mini">Softens mouse jitter before stamping. Higher values make strokes smoother but add more lag.</p></div>
+            </div>
+          </details>
+
+          <details id="panel-symmetry" class="panel tool-panel" open>
+            <summary>Symmetry <span class="hint">mirrors</span></summary>
+            <div class="panel-body"><div class="group"><label for="symmetryMode">Symmetry mode</label><select id="symmetryMode"><option value="none">None</option><option value="horizontal">Horizontal axis</option><option value="vertical">Vertical axis</option><option value="bothAxes">Horizontal + vertical</option></select></div></div>
+          </details>
+
+          <details id="panel-grid" class="panel tool-panel" open>
+            <summary>Grid <span class="hint">snap</span></summary>
+            <div class="panel-body">
+              <div class="group"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gridEnabled"> Show grid</label></div>
+              <div class="group"><label for="gridSize">Cell size</label><select id="gridSize"><option value="16">16 px</option><option value="32" selected>32 px</option><option value="64">64 px</option><option value="128">128 px</option><option value="256">256 px</option></select></div>
+              <div class="group"><label for="gridMajor">Major line every</label><select id="gridMajor"><option value="4">4 cells</option><option value="8" selected>8 cells</option><option value="16">16 cells</option></select></div>
+              <div class="group"><div class="label-row"><label>Opacity</label><span id="gridOpacityValue" class="value-pill">35%</span></div><input type="range" id="gridOpacity" min="0.05" max="1" step="0.05" value="0.35"></div>
+              <div class="group"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gridSnap"> Grid snapping</label><p class="mini">Snapping affects drawing, layer movement, and the pivot.</p></div>
+            </div>
+          </details>
+
+          <details id="panel-presets" class="panel tool-panel" open>
+            <summary>Presets <span class="hint">settings</span></summary>
+            <div class="panel-body"><div class="group"><label for="serverPresetSelect">Presets/ at node root</label><select id="serverPresetSelect"></select></div><div class="group"><label for="serverPresetName">Preset name</label><input type="text" id="serverPresetName" value="preset"></div><div class="grid-3"><button id="serverLoadPresetButton">Load</button><button id="serverSavePresetButton">Save</button><button id="serverDeletePresetButton">Delete</button></div></div>
+          </details>
+
+          <details id="panel-layers" class="panel tool-panel" open>
+            <summary>Layers <span class="hint">blend</span></summary>
+            <div class="panel-body"><div class="layer-tools layer-tools-4"><button id="addLayerButton" title="Add layer above active">＋</button><button id="duplicateLayerButton" title="Duplicate layer">⧉</button><button id="deleteLayerButton" title="Delete layer">🗑</button><button id="moveLayerUpButton" title="Move up">↑</button><button id="moveLayerDownButton" title="Move down">↓</button><button id="mergeLayersButton" title="Merge checked layers">⇊</button></div><div class="group"><div class="label-row"><label>Active layer opacity</label><span id="activeLayerOpacityValue" class="value-pill">100%</span></div><input type="range" id="activeLayerOpacity" min="0" max="1" step="0.01" value="1"></div><div class="group"><label for="activeLayerBlendMode">Blend mode</label><select id="activeLayerBlendMode"><option value="source-over">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option><option value="overlay">Overlay</option><option value="darken">Darken</option><option value="lighten">Lighten</option><option value="color-dodge">Color Dodge</option><option value="color-burn">Color Burn</option><option value="hard-light">Hard Light</option><option value="soft-light">Soft Light</option><option value="difference">Difference</option><option value="exclusion">Exclusion</option></select></div><p class="mini handle-note">Select layers from this list. Check several layers for multi-layer transforms or merge. Use the α button on a layer to lock its transparency.</p><ul id="layerList" class="layer-list"></ul></div>
+          </details>
+
+          <details id="panel-projects" class="panel tool-panel" open>
+            <summary>Project & export <span class="hint">projects</span></summary>
+            <div class="panel-body"><div class="group"><label for="projectFileName">Project name</label><input type="text" id="projectFileName" value="project"></div><div class="group"><label for="serverProjectSelect">Projects/ at node root</label><select id="serverProjectSelect"></select></div><div class="grid-3"><button id="serverLoadProjectButton">Load</button><button id="serverSaveProjectButton">Save</button><button id="serverDeleteProjectButton">Delete</button></div><div class="grid-2" style="display:none"><button id="exportSettingsButton">Save local project</button><button id="importSettingsButton">Open local project</button></div><div class="group" style="display:none"><label for="exportRes">PNG resolution</label><select id="exportRes"><option value="preview">½</option><option value="large" selected>1×</option><option value="double">2×</option></select></div><div class="group"><label for="exportBg">Manual PNG background</label><select id="exportBg"><option value="transparent">Transparent</option><option value="canvasColor">With canvas color</option></select></div><div class="group"><label for="exportName">Manual PNG name</label><input type="text" id="exportName" value="generative_paint_v2"></div><button id="exportButton" class="primary" style="width:100%">Export PNG</button><div class="mini" id="projectServerStatus">Projects are saved in projects/: PNG image + .gpaint.json file.</div></div>
+          </details>
+        </div>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <button id="mobileMenu" class="icon-btn mobile-menu" title="Open controls">☰</button>
+      <header class="topbar">
+        <div class="top-toolbar" aria-label="Actions and navigation">
+          <button id="undoButton" class="icon-btn" title="Undo Ctrl+Z">↶</button>
+          <button id="redoButton" class="icon-btn" title="Redo Ctrl+Y">↷</button>
+          <button id="mandalaButton" class="icon-btn" title="Stamp at center M">✦</button>
+          <button id="resetButton" class="icon-btn danger" title="Clear active layer — E">⌫</button>
+          <button id="quickExportButton" class="icon-btn" title="Export PNG">⇩</button>
+          <span class="toolbar-dot" aria-hidden="true">.</span>
+          <button id="drawToolButton" class="icon-btn active" data-tool="draw" title="Draw — B">✎</button>
+          <button id="paramsTopButton" class="icon-btn" title="Generative settings">🎲</button>
+          <button id="eraseToolButton" class="icon-btn" data-tool="erase" title="Eraser — G">🧽</button>
+          <button id="fillToolButton" class="icon-btn" data-tool="fill" title="Fill tool — F">🪣</button>
+          <button id="centerPixelsButton" class="icon-btn" title="Center active layer pixels in canvas">⌖</button>
+          <button id="scaleToolButton" class="icon-btn" data-tool="scale" title="Scale — click: handles · double-click: numeric panel">⇱</button>
+          <button id="moveToolButton" class="icon-btn" data-tool="move" title="Move active layer — V · double-click: numeric panel">✥</button>
+          <button id="rotateToolButton" class="icon-btn" data-tool="rotate" title="Rotate active layer — R · double-click: numeric panel">⟳</button>
+          <button id="zoomIn" class="icon-btn" title="Zoom in — click, or hold Z on canvas">🔍+</button>
+          <button id="zoomOut" class="icon-btn" title="Zoom out — Alt while zoom tool is active">🔍−</button>
+          <button id="panButton" class="icon-btn" data-tool="pan" title="Hand / Space">✋</button>
+          <button id="lassoToolButton" class="icon-btn" data-tool="lasso" title="Lasso selection — L • Alt: add • Ctrl: subtract">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M5.2 13.6c-2.3-2.6-1.2-6.2 2.5-7.7 3.8-1.5 8.4-.3 10.2 2.6 1.7 2.8.3 6-3.1 7.1-3.8 1.3-8.5.1-9.6-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M13.8 15.7c2.6 1.4 4.3 3 5.3 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M18.2 19.1l2.2 1.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button id="ellipseSelectToolButton" class="icon-btn" data-tool="ellipseSelect" title="Ellipse selection — Alt: add • Ctrl: subtract • Shift: perfect circle">◯</button>
+          <button id="rectSelectToolButton" class="icon-btn" data-tool="rectSelect" title="Rectangle selection — Alt: add • Ctrl: subtract • Shift: perfect square">▭</button>
+          <button id="fitToScreenButton" class="icon-btn" title="Fit to screen">⛶</button><span class="toolbar-spacer" aria-hidden="true"></span><button id="saveCloseButton" class="icon-btn save-close-btn" title="Save project and close">✓</button>
+        </div>
+        <div class="status"><span class="status-pill">Zoom <strong id="zoomStatus">100%</strong></span><span class="status-pill">Canvas <strong id="canvasSizeStatus">—</strong></span><span class="status-pill">Layer <strong id="activeLayerStatus">—</strong></span><span class="status-pill top-help">B : drawing • G : eraser • F : filling • L : lasso • V : shifting • R : rotation • E : clear the layer • Ctrl+C/X/V : copy/cut/paste • Alt+selection : add • Ctrl+selection : subtract • Shift: perfect circle/square • right-click: move the selection</span></div>
+      </header>
+      <div id="canvas-container" class="canvas-wrap">
+        <div id="artboardShadow" class="artboard-shadow"></div>
+        <canvas id="artCanvas"></canvas>
+        <div id="gridOverlay" class="grid-overlay"></div>
+        <canvas id="previewCanvas"></canvas>
+        <div id="toast" class="toast"></div>
+      </div>
+    </section>
+  </div>
+  <script src="/generative_paint_projects/static/generative-paint-web.js?v=3.3.2" defer></script>
+
+<script>
+(function(){
+  const route = "/generative_paint_projects";
+  const boot = window.GP_COMFY_BOOT || {};
+  const $ = (id) => document.getElementById(id);
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const status = (msg) => { const n = $("projectServerStatus"); if (n) n.textContent = msg; };
+  const broadcast = (payload) => { try { new BroadcastChannel("orion4d_gp_projects").postMessage(payload); } catch(e){} try { localStorage.setItem("orion4d_gp_projects_event", JSON.stringify({...payload, t:Date.now()})); } catch(e){} };
+
+  async function waitForPaintAPI(){
+    for(let i = 0; i < 100; i++){
+      if(window.GenerativePaintComfyAPI) return window.GenerativePaintComfyAPI;
+      await sleep(80);
+    }
+    throw new Error("GenerativePaintComfyAPI not found");
+  }
+
+  function effectiveProjectName(){
+    return ($("projectFileName")?.value || boot.projectName || "project").trim() || "project";
+  }
+
+  function selectValue(select, value){
+    if(!select) return;
+    const has = Array.from(select.options).some((o) => o.value === value);
+    if(has) select.value = value;
+  }
+
+  async function loadFonts(){
+    try{
+      const res = await fetch(`${route}/api/fonts`);
+      const data = await res.json();
+      const select = $("textFontFamily");
+      if(!select) return;
+      for(const item of data.items || []){
+        const family = `GP_${item.name.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+        if(document.getElementById(`font_${family}`)) continue;
+        const style = document.createElement("style");
+        style.id = `font_${family}`;
+        style.textContent = `@font-face{font-family:"${family}";src:url("${item.url}");}`;
+        document.head.appendChild(style);
+        const opt = document.createElement("option");
+        opt.value = `"${family}", system-ui, sans-serif`;
+        opt.textContent = `Custom — ${item.name}`;
+        select.appendChild(opt);
+      }
+    }catch(e){ console.warn("Custom fonts not loaded", e); }
+  }
+
+  async function refreshProjects(selected){
+    const res = await fetch(`${route}/api/projects`);
+    const data = await res.json();
+    const select = $("serverProjectSelect");
+    if(!select) return data.items || [];
+    select.innerHTML = "";
+    const empty = document.createElement("option");
+    empty.value = "";
+    empty.textContent = "— new project —";
+    select.appendChild(empty);
+    for(const item of data.items || []){
+      const opt = document.createElement("option");
+      opt.value = item.name;
+      opt.textContent = item.name;
+      select.appendChild(opt);
+    }
+    selectValue(select, selected || effectiveProjectName());
+    return data.items || [];
+  }
+
+  async function refreshPresets(selected){
+    const res = await fetch(`${route}/api/presets`);
+    const data = await res.json();
+    const select = $("serverPresetSelect");
+    if(!select) return data.items || [];
+    select.innerHTML = "";
+    const empty = document.createElement("option");
+    empty.value = "";
+    empty.textContent = "— choose a preset —";
+    select.appendChild(empty);
+    for(const item of data.items || []){
+      const opt = document.createElement("option");
+      opt.value = item.name;
+      opt.textContent = item.label || item.name;
+      select.appendChild(opt);
+    }
+    if(selected) selectValue(select, selected);
+    return data.items || [];
+  }
+
+
+  async function refreshPalettes(selected){
+    const res = await fetch(`${route}/api/palettes?_=${Date.now()}`);
+    const data = await res.json();
+    const select = $("serverPaletteSelect");
+    if(!select) return data.items || [];
+    select.innerHTML = "";
+    const empty = document.createElement("option");
+    empty.value = "";
+    empty.textContent = "— choose a palette —";
+    select.appendChild(empty);
+    for(const item of data.items || []){
+      const opt = document.createElement("option");
+      opt.value = item.name;
+      opt.textContent = item.label || item.name;
+      select.appendChild(opt);
+    }
+    if(selected) selectValue(select, selected);
+    return data.items || [];
+  }
+
+  async function savePalette(name){
+    name = (name || $("serverPaletteName")?.value || "palette").trim();
+    if(!name) return;
+    const api = await waitForPaintAPI();
+    const colors = api.getPalette ? api.getPalette().slice(0,64) : [];
+    const res = await fetch(`${route}/api/palette`, {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ name, palette_data:{ label:name, colors } })
+    });
+    const data = await res.json();
+    await refreshPalettes(name);
+    status(data.ok ? `Palette exported : ${name}` : `Palette error : ${data.error || "unknown"}`);
+    if(data.ok) broadcast({ type:"palette_saved", name });
+  }
+
+  async function loadPalette(name){
+    name = (name || $("serverPaletteSelect")?.value || "").trim();
+    if(!name) return;
+    const api = await waitForPaintAPI();
+    const res = await fetch(`${route}/api/palette?name=${encodeURIComponent(name)}&_=${Date.now()}`);
+    if(!res.ok){ status(`Palette not found : ${name}`); return; }
+    const data = await res.json();
+    const colors = data.palette_data?.colors || data.colors || [];
+    api.setPalette(colors.slice(0,64));
+    if($("serverPaletteName")) $("serverPaletteName").value = name;
+    status(`Palette imported : ${name}`);
+  }
+
+  async function deletePalette(name){
+    name = (name || $("serverPaletteSelect")?.value || $("serverPaletteName")?.value || "").trim();
+    if(!name) return;
+    if(!confirm(`Delete palette “${name}” ?`)) return;
+    const res = await fetch(`${route}/api/palette?name=${encodeURIComponent(name)}`, { method:"DELETE" });
+    const data = await res.json();
+    await refreshPalettes("");
+    status(data.ok ? `Palette deleted : ${name}` : `Delete error palette : ${data.error || "unknown"}`);
+    if(data.ok) broadcast({ type:"palette_deleted", name });
+  }
+
+
+  async function loadProject(name){
+    name = (name || effectiveProjectName()).trim();
+    if(!name) return;
+    const api = await waitForPaintAPI();
+    const res = await fetch(`${route}/api/project?name=${encodeURIComponent(name)}`);
+    if(!res.ok){ status(`Project not found : ${name}`); return; }
+    const data = await res.json();
+    if(data.project_data){
+      await api.loadProjectObject(data.project_data);
+      api.setProjectName(name);
+      if($("serverProjectSelect")) $("serverProjectSelect").value = name;
+      status(`Project loaded : ${name}`);
+    }
+  }
+
+  async function saveProject(name){
+    name = (name || effectiveProjectName()).trim();
+    if(!name) return;
+    const api = await waitForPaintAPI();
+    api.setProjectName(name);
+    const projectData = api.buildProject();
+    const imageData = api.exportCompositeDataURL({ includeBackground: !api.isTransparentCanvas?.() });
+    const res = await fetch(`${route}/api/project`, {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ name, project_data:projectData, image_data:imageData })
+    });
+    const data = await res.json();
+    await refreshProjects(name);
+    status(data.ok ? `Project saved : ${name}` : `Save error : ${data.error || "unknown"}`);
+    if(data.ok) broadcast({ type:"project_saved", name });
+  }
+
+  async function deleteProject(name){
+    name = (name || $("serverProjectSelect")?.value || effectiveProjectName()).trim();
+    if(!name) return;
+    if(!confirm(`Delete project “${name}” ?`)) return;
+    const res = await fetch(`${route}/api/project?name=${encodeURIComponent(name)}`, { method:"DELETE" });
+    const data = await res.json();
+    await refreshProjects("");
+    status(data.ok ? `Project deleted : ${name}` : `Delete error : ${data.error || "unknown"}`);
+    if(data.ok) broadcast({ type:"project_deleted", name });
+  }
+
+  function presetFromCurrentProject(name){
+    const api = window.GenerativePaintComfyAPI;
+    const project = api.buildProject();
+    const settings = project.settings || {};
+    const preset = {
+      label: name,
+      shapeType: settings.shapeType,
+      shapeTools: settings.shapeTools || {},
+      colorMapMode: settings.colorMapMode || 'none',
+      colorMode: settings.colorMode,
+      symmetryMode: settings.symmetryMode,
+      fixedColor: settings.fixedColor,
+      values: settings.params || {},
+      random: {},
+      palette: project.palette || []
+    };
+    const randomParams = settings.randomParams || {};
+    const randomRanges = settings.randomRanges || {};
+    for(const [param, enabled] of Object.entries(randomParams)){
+      if(enabled && randomRanges[param]) {
+        const r = randomRanges[param];
+        preset.random[param] = Array.isArray(r) ? r : [r.min, r.max];
+      }
+    }
+    return preset;
+  }
+
+  async function savePreset(name){
+    name = (name || $("serverPresetName")?.value || "preset").trim();
+    if(!name) return;
+    await waitForPaintAPI();
+    const preset = presetFromCurrentProject(name);
+    const res = await fetch(`${route}/api/preset`, {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ name, preset_data:preset })
+    });
+    const data = await res.json();
+    await refreshPresets(name);
+    status(data.ok ? `Preset saved : ${name}` : `Preset error : ${data.error || "unknown"}`);
+    if(data.ok) broadcast({ type:"preset_saved", name });
+  }
+
+  async function loadPreset(name){
+    name = (name || $("serverPresetSelect")?.value || "").trim();
+    if(!name) return;
+    const api = await waitForPaintAPI();
+    const res = await fetch(`${route}/api/preset?name=${encodeURIComponent(name)}`);
+    if(!res.ok){ status(`Preset not found : ${name}`); return; }
+    const data = await res.json();
+    if(data.preset_data){
+      api.applyExternalPreset(data.preset_data);
+      if($("serverPresetName")) $("serverPresetName").value = name;
+      status(`Preset loaded : ${name}`);
+    }
+  }
+
+  async function deletePreset(name){
+    name = (name || $("serverPresetSelect")?.value || $("serverPresetName")?.value || "").trim();
+    if(!name) return;
+    if(!confirm(`Delete le preset “${name}” ?`)) return;
+    const res = await fetch(`${route}/api/preset?name=${encodeURIComponent(name)}`, { method:"DELETE" });
+    const data = await res.json();
+    await refreshPresets("");
+    status(data.ok ? `Preset deleted : ${name}` : `Delete error preset : ${data.error || "unknown"}`);
+    if(data.ok) broadcast({ type:"preset_deleted", name });
+  }
+
+  function bindServerUI(){
+    const projectSelect = $("serverProjectSelect");
+    projectSelect?.addEventListener("change", () => {
+      if(projectSelect.value){
+        $("projectFileName").value = projectSelect.value;
+        $("exportName").value = projectSelect.value;
+      }
+    });
+    $("serverLoadProjectButton")?.addEventListener("click", () => loadProject(projectSelect?.value || effectiveProjectName()));
+    $("serverSaveProjectButton")?.addEventListener("click", () => saveProject(effectiveProjectName()));
+    $("serverDeleteProjectButton")?.addEventListener("click", () => deleteProject(projectSelect?.value || effectiveProjectName()));
+
+    const presetSelect = $("serverPresetSelect");
+    presetSelect?.addEventListener("change", () => {
+      if(presetSelect.value && $("serverPresetName")) $("serverPresetName").value = presetSelect.value;
+      if(presetSelect.value) loadPreset(presetSelect.value);
+    });
+    $("serverLoadPresetButton")?.addEventListener("click", () => loadPreset(presetSelect?.value));
+    $("serverSavePresetButton")?.addEventListener("click", () => savePreset($("serverPresetName")?.value));
+    $("serverDeletePresetButton")?.addEventListener("click", () => deletePreset(presetSelect?.value || $("serverPresetName")?.value));
+
+    const paletteSelect = $("serverPaletteSelect");
+    paletteSelect?.addEventListener("change", () => {
+      if(paletteSelect.value && $("serverPaletteName")) $("serverPaletteName").value = paletteSelect.value;
+    });
+    $("serverLoadPaletteButton")?.addEventListener("click", () => loadPalette(paletteSelect?.value));
+    $("serverSavePaletteButton")?.addEventListener("click", () => savePalette($("serverPaletteName")?.value));
+    $("serverDeletePaletteButton")?.addEventListener("click", () => deletePalette(paletteSelect?.value || $("serverPaletteName")?.value));
+  }
+
+  window.addEventListener("load", async () => {
+    try{
+      const api = await waitForPaintAPI();
+      let startName = boot.projectName || "";
+      bindServerUI();
+      await loadFonts();
+      const projects = await refreshProjects(startName);
+      await refreshPresets("");
+      await refreshPalettes("");
+      if(!startName && Array.isArray(projects) && projects.length){
+        const latest = projects.slice().sort((a,b) => Number(b.updated_at || 0) - Number(a.updated_at || 0))[0];
+        startName = latest?.name || "";
+      }
+      if(startName){
+        api.setProjectName(startName);
+        await loadProject(startName);
+        await refreshProjects(startName);
+        const size = api.getCanvasSize?.();
+        const sizeText = size ? ` Canvas: ${size.width} × ${size.height}.` : '';
+        status(`Active project: ${startName}.${sizeText} Save overwrites the PNG and JSON with the same name.`);
+      } else {
+        api.setProjectName("project");
+        status("New project. No saved file found in projects/.");
+      }
+    }catch(e){
+      console.error(e);
+      status("Projects/presets/palettes manager initialization error.");
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
