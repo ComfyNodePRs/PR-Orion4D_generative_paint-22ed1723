@@ -173,6 +173,8 @@ Plusieurs paramètres peuvent être randomisés pour obtenir des effets graphiqu
 
 ## Sélections
 
+<img width="764" height="790" alt="image" src="https://github.com/user-attachments/assets/626ddd86-4879-42c4-b75a-de9973293f68" />
+
 L’application dispose de plusieurs outils de sélection :
 
 - lasso ;
@@ -203,6 +205,8 @@ Une soustraction au lasso dans une sélection rectangulaire produit donc une vra
 ---
 
 ## Dégradés
+
+<img width="288" height="1278" alt="image" src="https://github.com/user-attachments/assets/e7e8259c-857e-4409-ad7a-fe7f25d0631b" />
 
 L’outil Gradient permet d’appliquer différents types de dégradés sur le calque actif.
 
@@ -235,6 +239,8 @@ Options disponibles :
 
 ## Palettes
 
+<img width="298" height="842" alt="image" src="https://github.com/user-attachments/assets/95d314e3-a7d4-4182-8b22-8c932c9b9901" />
+
 Generative Paint inclut un système de palettes locales.
 
 Fonctions disponibles :
@@ -257,6 +263,8 @@ palettes/
 ---
 
 ## Images utilisateur
+
+<img width="302" height="798" alt="image" src="https://github.com/user-attachments/assets/47ffc343-e6aa-48d9-91fc-8708eaafe280" />
 
 Il est possible d’utiliser des images externes dans l’éditeur.
 
@@ -290,6 +298,8 @@ Formats recommandés :
 ---
 
 ## Effets personnalisés
+
+<img width="442" height="649" alt="image" src="https://github.com/user-attachments/assets/75cad875-c788-4cc7-a6f3-015195b84779" />
 
 Generative Paint peut charger des effets personnalisés depuis le dossier du custom node ou depuis le dossier :
 
