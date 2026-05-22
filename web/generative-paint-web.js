@@ -150,6 +150,9 @@
     let offsetX = 0;
     let offsetY = 0;
     let drawing = false;
+    let currentPressure = 1.0;
+    let lastPressure = 1.0;
+    let isPen = false;
     let isPanning = false;
     let manualPan = false;
     let spacePan = false;
@@ -251,6 +254,24 @@
 
     function clamp(num, min, max) {
       return Math.max(min, Math.min(max, num));
+    }
+
+    function pointerPressureFromEvent(event) {
+      if (!event || event.pointerType !== 'pen') return 1.0;
+      const raw = Number(event.pressure);
+      return Number.isFinite(raw) && raw > 0 ? clamp(raw, 0.01, 1.0) : 1.0;
+    }
+
+    function updatePointerPressure(event) {
+      isPen = Boolean(event && event.pointerType === 'pen');
+      currentPressure = isPen ? pointerPressureFromEvent(event) : 1.0;
+      return currentPressure;
+    }
+
+    function resetPointerPressure() {
+      isPen = false;
+      currentPressure = 1.0;
+      lastPressure = 1.0;
     }
 
     function gridSize() {
@@ -1826,13 +1847,19 @@ function getControlValue(p) {
       return (min + max) / 2;
     }
 
-    function currentStampOptions(preview = false) {
+    function currentStampOptions(preview = false, pressure = 1.0) {
       const getter = preview ? previewVal : (p) => randEnabled[p] ? randVal(p) : getControlValue(p);
       const shapeType = ctr.shapeType.value;
-      const shapeSize = Math.max(1, getter('shapeSize'));
+      const usePressureSize = Boolean(document.getElementById('penPressureSize')?.checked);
+      const usePressureOpacity = Boolean(document.getElementById('penPressureOpacity')?.checked);
+      const pressureFactor = isPen && !preview ? clamp(Number(pressure) || 1.0, 0.01, 1.0) : 1.0;
+
+      const baseShapeSize = Math.max(1, getter('shapeSize'));
+      const shapeSize = usePressureSize ? Math.max(1, baseShapeSize * pressureFactor) : baseShapeSize;
       let shapeWidth = shapeSize;
       let shapeHeight = shapeSize;
       let shapeStyle = 'outline';
+
       if (shapeType === 'circle') {
         shapeStyle = ctr.circleDrawMode?.value || 'outline';
         const behavior = shapeBehaviorFor('circle');
@@ -1840,8 +1867,11 @@ function getControlValue(p) {
           shapeWidth = shapeSize;
           shapeHeight = shapeSize;
         } else {
-          shapeWidth = numberFromInput(ctr.circleToolWidth, shapeSize);
-          shapeHeight = ctr.circlePerfect?.checked ? shapeWidth : numberFromInput(ctr.circleToolHeight, shapeSize);
+          const sizeScale = usePressureSize ? pressureFactor : 1.0;
+          const baseWidth = numberFromInput(ctr.circleToolWidth, baseShapeSize);
+          shapeWidth = Math.max(1, baseWidth * sizeScale);
+          const baseHeight = ctr.circlePerfect?.checked ? baseWidth : numberFromInput(ctr.circleToolHeight, baseShapeSize);
+          shapeHeight = Math.max(1, baseHeight * sizeScale);
         }
       } else if (shapeType === 'rectangle') {
         shapeStyle = ctr.rectangleDrawMode?.value || 'outline';
@@ -1850,14 +1880,19 @@ function getControlValue(p) {
           shapeWidth = shapeSize;
           shapeHeight = shapeSize;
         } else {
-          shapeWidth = numberFromInput(ctr.rectangleToolWidth, shapeSize);
-          shapeHeight = numberFromInput(ctr.rectangleToolHeight, shapeSize);
+          const sizeScale = usePressureSize ? pressureFactor : 1.0;
+          shapeWidth = Math.max(1, numberFromInput(ctr.rectangleToolWidth, baseShapeSize) * sizeScale);
+          shapeHeight = Math.max(1, numberFromInput(ctr.rectangleToolHeight, baseShapeSize) * sizeScale);
         }
       }
+
       const fillShape = (shapeType === 'circle' || shapeType === 'rectangle') && shapeStyle === 'fill';
+      const baseOpacity = clamp(getter('opacity'), 0, 1);
+      const opacity = usePressureOpacity ? clamp(baseOpacity * pressureFactor, 0, 1) : baseOpacity;
+
       return {
         rotate: getter('rotate') * Math.PI / 180,
-        opacity: getter('opacity'),
+        opacity,
         branches: Math.max(1, Math.round(getter('branches'))),
         offset: getter('offset'),
         lineWidth: shapeType === 'text' || shapeType === 'importedImage' || fillShape ? 0 : Math.max(1, getter('lineWidth')),
@@ -3929,7 +3964,7 @@ function getControlValue(p) {
       return points;
     }
 
-    function drawStamp(x, y) {
+    function drawStamp(x, y, pressure = 1.0) {
       const layer = activeLayer();
       if (!layer) return;
       if (ctr.shapeType.value === 'importedImage' && !importedImageObject) {
@@ -3937,15 +3972,15 @@ function getControlValue(p) {
         return;
       }
       const pt = snapPoint({ x, y });
-      const opts = currentStampOptions(false);
+      const opts = currentStampOptions(false, pressure);
       const color = chooseColor(false);
       const off = layerOffset(layer);
       symmetryPoints(pt.x, pt.y).forEach((p) => drawBaseAtPoint(layer.context, p.x + off.x, p.y + off.y, color, opts));
       scheduleComposite();
     }
 
-    function drawInterpolatedStamp(toX, toY) {
-      const opts = currentStampOptions(true);
+    function drawInterpolatedStamp(toX, toY, targetPressure = 1.0) {
+      const opts = currentStampOptions(true, targetPressure);
       const smoothAmount = Math.max(0, Math.min(95, opts.smoothing || 0)) / 100;
       if (smoothX === null || smoothY === null) {
         smoothX = toX;
@@ -3962,16 +3997,18 @@ function getControlValue(p) {
       const dist = Math.hypot(dx, dy);
       if (dist < step) return;
       const count = Math.floor(dist / step);
+      const pressureDelta = targetPressure - lastPressure;
       let stampedX = lastX;
       let stampedY = lastY;
       for (let i = 1; i <= count; i++) {
         const t = (i * step) / dist;
         stampedX = lastX + dx * t;
         stampedY = lastY + dy * t;
-        drawStamp(stampedX, stampedY);
+        drawStamp(stampedX, stampedY, lastPressure + pressureDelta * t);
       }
       lastX = stampedX;
       lastY = stampedY;
+      lastPressure = targetPressure;
     }
 
     function drawPreview(x, y) {
@@ -3979,7 +4016,7 @@ function getControlValue(p) {
       if (drawing || isPanning || manualPan || spacePan) return;
       if (ctr.shapeType.value === 'importedImage' && !importedImageObject) return;
       const pt = snapPoint({ x, y });
-      const opts = currentStampOptions(true);
+      const opts = currentStampOptions(true, currentPressure);
       const color = chooseColor(true);
       symmetryPoints(pt.x, pt.y).forEach((p) => drawBaseAtPoint(previewCtx, p.x, p.y, color, opts));
       if (hasClosedSelection()) drawLassoOverlay();
@@ -4487,6 +4524,24 @@ function getControlValue(p) {
     }
 
     function setupParamControls() {
+      const paramBody = document.getElementById('paramControls');
+      if (paramBody && !document.getElementById('penPressureSize')) {
+        const tabletGroup = document.createElement('div');
+        tabletGroup.className = 'group';
+        tabletGroup.innerHTML = `
+          <div class="label-row"><label>Stylus pressure</label></div>
+          <div class="row wrap" style="margin-top:4px;">
+            <label class="mini" style="display:flex;gap:6px;align-items:center;margin-top:0;">
+              <input type="checkbox" id="penPressureSize" checked> Affect size
+            </label>
+            <label class="mini" style="display:flex;gap:6px;align-items:center;margin-top:0;">
+              <input type="checkbox" id="penPressureOpacity"> Affect opacity
+            </label>
+          </div>
+        `;
+        paramBody.prepend(tabletGroup);
+      }
+
       Object.keys(PARAMS).forEach((p) => {
         randEnabled[p] = false;
         const range = ctr[p];
@@ -4626,6 +4681,10 @@ function getControlValue(p) {
           textShapeInput: ctr.textShapeInput.value,
           textFontFamily: ctr.textFontFamily.value,
           symmetryMode: ctr.symmetryMode.value,
+          penPressure: {
+            size: Boolean(document.getElementById('penPressureSize')?.checked),
+            opacity: Boolean(document.getElementById('penPressureOpacity')?.checked)
+          },
           params,
           randomParams,
           randomRanges,
@@ -4749,6 +4808,10 @@ function getControlValue(p) {
       ctr.textShapeInput.value = settings.textShapeInput || 'Art';
       if (settings.textFontFamily) ctr.textFontFamily.value = settings.textFontFamily;
       ctr.symmetryMode.value = settings.symmetryMode || 'none';
+      const penPressureSize = document.getElementById('penPressureSize');
+      const penPressureOpacity = document.getElementById('penPressureOpacity');
+      if (penPressureSize) penPressureSize.checked = settings.penPressure?.size !== false;
+      if (penPressureOpacity) penPressureOpacity.checked = Boolean(settings.penPressure?.opacity);
       hslHue = Number(settings.hslHue || 0);
       if (settings.grid) {
         if (ctr.gridEnabled) ctr.gridEnabled.checked = Boolean(settings.grid.enabled);
@@ -5068,7 +5131,14 @@ function getControlValue(p) {
         if (hasClosedSelection()) event.preventDefault();
       });
 
-      container.addEventListener('mousedown', (event) => {
+      container.style.touchAction = 'none';
+
+      container.addEventListener('pointerdown', (event) => {
+        updatePointerPressure(event);
+        lastPressure = currentPressure;
+        if (event.pointerId !== undefined) {
+          try { container.setPointerCapture(event.pointerId); } catch (error) {}
+        }
         if (event.button === 2) {
           const p = snapPoint(pointerToCanvas(event));
           if (beginSelectionMove(p, event)) return;
@@ -5142,10 +5212,11 @@ function getControlValue(p) {
         lastY = p.y;
         smoothX = p.x;
         smoothY = p.y;
-        drawStamp(p.x, p.y);
+        drawStamp(p.x, p.y, currentPressure);
       });
 
-      window.addEventListener('mousemove', (event) => {
+      window.addEventListener('pointermove', (event) => {
+        updatePointerPressure(event);
         if (isPanning) {
           offsetX = event.clientX - panStartX;
           offsetY = event.clientY - panStartY;
@@ -5181,7 +5252,7 @@ function getControlValue(p) {
           return;
         }
         if (drawing) {
-          drawInterpolatedStamp(p.x, p.y);
+          drawInterpolatedStamp(p.x, p.y, currentPressure);
         } else if (drawShapeHoverPreview(p)) {
           return;
         } else if (activeTool === 'draw' || activeTool === 'erase') {
@@ -5192,7 +5263,7 @@ function getControlValue(p) {
         }
       });
 
-      window.addEventListener('mouseup', (event) => {
+      window.addEventListener('pointerup', (event) => {
         const wasDrawing = drawing;
         if (lassoDrawing) endLasso();
         if (shapeSelectionDrawing) endShapeSelection(event);
@@ -5201,6 +5272,20 @@ function getControlValue(p) {
         if (shapeToolState.isDrawingShape) endShapeTool();
         if (wasDrawing) finalizeAlphaLockedEdit(activeLayer());
         drawing = false;
+        resetPointerPressure();
+        smoothX = null;
+        smoothY = null;
+        isPanning = false;
+        if (event.pointerId !== undefined) {
+          try { container.releasePointerCapture(event.pointerId); } catch (error) {}
+        }
+        endLayerTransform();
+        updateCanvasCursor();
+      });
+      window.addEventListener('pointercancel', () => {
+        if (drawing) finalizeAlphaLockedEdit(activeLayer());
+        drawing = false;
+        resetPointerPressure();
         smoothX = null;
         smoothY = null;
         isPanning = false;
