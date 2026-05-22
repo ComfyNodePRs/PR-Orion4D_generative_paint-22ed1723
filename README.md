@@ -16,19 +16,6 @@ Le node est pensé pour les workflows créatifs où l’on veut préparer rapide
 
 ---
 
-## Aperçu
-
-> Captures d’écran à ajouter.
-
-```text
-assets/screenshots/interface-main.png
-assets/screenshots/layers-panel.png
-assets/screenshots/selection-tools.png
-assets/screenshots/gradient-tool.png
-```
-
----
-
 ## Objectif du projet
 
 **Generative Paint** n’a pas vocation à remplacer Photoshop, Krita ou GIMP.
@@ -506,22 +493,6 @@ web/generative_paint_node.js
 
 ---
 
-## Vérification du code
-
-Pour vérifier rapidement la syntaxe JavaScript :
-
-```bash
-node --check web/generative-paint-web.js
-```
-
-Pour vérifier la syntaxe Python :
-
-```bash
-python -m py_compile node.py
-```
-
----
-
 ## Dépannage
 
 ### Le projet ne s’ouvre pas
@@ -609,42 +580,3 @@ Cette première version est fonctionnelle, mais certaines limites peuvent encore
 
 ---
 
-## Roadmap possible
-
-Idées d’évolutions futures :
-
-- meilleure gestion des groupes de calques ;
-- plus de modes de fusion ;
-- bibliothèque de brushes ;
-- presets de compositions ;
-- export/import de projets amélioré ;
-- pack d’effets additionnels ;
-- outil texte enrichi ;
-- meilleure édition des formes vectorielles ;
-- interface responsive améliorée ;
-- documentation dédiée aux effets personnalisés.
-
----
-
-## Licence
-
-À compléter selon la licence choisie pour le dépôt GitHub.
-
-Exemples possibles :
-
-- MIT ;
-- GPL-3.0 ;
-- Apache-2.0 ;
-- licence propriétaire.
-
----
-
-## Auteur
-
-Projet développé autour de l’écosystème **Orion4D** et de l’outil **Generative Paint** pour ComfyUI.
-
----
-
-## Remerciements
-
-Merci à la communauté ComfyUI pour son écosystème ouvert, créatif et extensible.
