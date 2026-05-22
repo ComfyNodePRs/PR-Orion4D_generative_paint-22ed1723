@@ -1,239 +1,242 @@
+🇬🇧 English version (default)  
+🇫🇷 [Lire la version française](README_FR.md)
+
 # Orion4D Generative Paint
 
 <img width="913" height="1092" alt="image" src="https://github.com/user-attachments/assets/1e536835-82e8-42d7-b003-7856b25082db" />
 <img width="1444" height="989" alt="image" src="https://github.com/user-attachments/assets/e14260a0-d6de-4859-ac37-ab8f4eb9dc67" />
 
-**Orion4D Generative Paint** est un custom node pour **ComfyUI** qui ajoute une interface de peinture avancée directement utilisable depuis le navigateur.
+**Orion4D Generative Paint** is a custom node for **ComfyUI** that adds an advanced painting interface directly usable from the browser.
 
-Il permet de créer, modifier, composer et exporter une image en couches, avec des outils proches d’un mini éditeur graphique : calques, pinceaux, formes, sélections, dégradés, remplissage, palettes, images importées, transformations et sauvegarde de projets.
+It allows you to create, modify, compose, and export a layered image, with tools similar to a mini graphic editor: layers, brushes, shapes, selections, gradients, fill, palettes, imported images, transformations, and project saving.
 
-Le node est pensé pour les workflows créatifs où l’on veut préparer rapidement :
+The node is designed for creative workflows where you want to quickly prepare:
 
-- une image de base ;
-- un masque ;
-- une composition graphique ;
-- une texture ;
-- une silhouette ;
-- une zone de travail pour l’inpainting ;
-- une base visuelle avant génération ou post-traitement dans ComfyUI.
-
----
-
-## Objectif du projet
-
-**Generative Paint** n’a pas vocation à remplacer Photoshop, Krita ou GIMP.
-
-Son objectif est différent : proposer un éditeur graphique léger, local, intégré à ComfyUI, utilisable rapidement pendant la construction d’un workflow.
-
-Il sert à créer ou modifier une image sans quitter ComfyUI, puis à renvoyer directement le résultat dans le node sous forme de sorties exploitables.
+- a base image;
+- a mask;
+- a graphic composition;
+- a texture;
+- a silhouette;
+- a workspace for inpainting;
+- a visual base before generation or post-processing in ComfyUI.
 
 ---
 
-## Fonctionnalités principales
+## Project Objective
 
-### Interface de peinture intégrée
+**Generative Paint** is not intended to replace Photoshop, Krita, or GIMP.
 
-- Interface HTML ouverte dans le navigateur.
-- Canvas interactif.
+Its objective is different: to offer a lightweight, local graphic editor integrated into ComfyUI, which can be used quickly while building a workflow.
+
+It is used to create or modify an image without leaving ComfyUI, and then directly send the result back into the node as usable outputs.
+
+---
+
+## Main Features
+
+### Integrated Painting Interface
+
+- HTML interface opened in the browser.
+- Interactive canvas.
 - Zoom.
-- Déplacement de la vue.
-- Grille optionnelle.
-- Accrochage à la grille.
-- Formats prédéfinis.
-- Dimensions manuelles.
-- Sauvegarde de projet.
-- Récupération de l’image finale dans ComfyUI.
-- Prévisualisation du projet directement dans le node.
+- View panning.
+- Optional grid.
+- Snap to grid.
+- Predefined formats.
+- Manual dimensions.
+- Project saving.
+- Retrieval of the final image in ComfyUI.
+- Project preview directly within the node.
 
 ---
 
-## Sorties du node
+## Node Outputs
 
-Le node renvoie plusieurs sorties utilisables dans ComfyUI :
+The node returns several outputs usable in ComfyUI:
 
-| Sortie | Description |
+| Output | Description |
 |---|---|
-| `image` | Image RGB avec fond appliqué selon le réglage choisi |
-| `rgba` | Image RGBA avec transparence conservée |
-| `mask` | Masque généré à partir de la transparence |
+| `image` | RGB image with background applied according to the chosen setting |
+| `rgba` | RGBA image with preserved transparency |
+| `mask` | Mask generated from the transparency |
 
-Ces sorties permettent d’utiliser Generative Paint pour préparer aussi bien des images finales que des masques ou des calques intermédiaires.
+These outputs allow Generative Paint to be used to prepare final images as well as masks or intermediate layers.
 
 ---
 
-## Gestion des projets
+## Project Management
 
-Generative Paint utilise un système de projet local.
+Generative Paint uses a local project system.
 
-Chaque projet sauvegardé contient :
+Each saved project contains:
 
-- les calques ;
-- les paramètres de canvas ;
-- les informations de couleurs ;
-- les palettes ;
-- les images importées ;
-- la composition éditable ;
-- une image PNG de prévisualisation et de sortie.
+- the layers;
+- the canvas parameters;
+- the colour information;
+- the palettes;
+- the imported images;
+- the editable composition;
+- a PNG image for preview and output.
 
-Les formats définis dans le node servent à créer un **nouveau projet**.  
-Lorsqu’un projet existant est rouvert, il conserve sa taille originale enregistrée dans le fichier projet.
+The formats defined in the node are used to create a **new project**.  
+When an existing project is reopened, it retains its original size saved in the project file.
 
-Exemple :
+Example:
 
 ```text
-Projet créé en 1500 × 1500 px
-→ il reste en 1500 × 1500 px au prochain chargement,
-même si le node est ensuite réglé sur 2048 × 2048 ou 16:9.
+Project created in 1500 × 1500 px
+→ it remains 1500 × 1500 px upon next load,
+even if the node is subsequently set to 2048 × 2048 or 16:9.
 ```
 
 ---
 
-## Calques
+## Layers
 
-Le système de calques permet de travailler de manière souple et non destructive.
+The layer system allows you to work in a flexible and non-destructive manner.
 
-Fonctions disponibles :
+Available functions:
 
-- création de calque ;
-- nouveau calque placé au-dessus du calque actif ;
-- duplication ;
-- suppression ;
-- fusion ;
-- renommage ;
-- visibilité ;
-- verrouillage de transparence ;
-- opacité ;
-- modes de fusion ;
-- déplacement dans la pile ;
-- sélection du calque actif ;
-- bouton **Mute/Solo** pour isoler rapidement un calque.
+- layer creation;
+- new layer placed above the active layer;
+- duplication;
+- deletion;
+- merging;
+- renaming;
+- visibility;
+- transparency lock;
+- opacity;
+- blending modes;
+- movement within the stack;
+- active layer selection;
+- **Mute/Solo** button to quickly isolate a layer.
 
-Les opérations de copier, couper et coller créent automatiquement un nouveau calque au-dessus du calque actif.
+Copy, cut, and paste operations automatically create a new layer above the active layer.
 
 ---
 
-## Outils de dessin
+## Drawing Tools
 
-Generative Paint propose plusieurs outils de dessin et de composition.
+Generative Paint offers several drawing and composition tools.
 
-### Outils principaux
+### Main Tools
 
-- Brush ;
-- Eraser ;
-- Fill ;
-- Shapes ;
-- Gradient ;
-- Move ;
-- Rotate ;
-- Scale ;
-- Lasso ;
-- Rectangle selection ;
-- Ellipse selection ;
-- Zoom ;
+- Brush;
+- Eraser;
+- Fill;
+- Shapes;
+- Gradient;
+- Move;
+- Rotate;
+- Scale;
+- Lasso;
+- Rectangle selection;
+- Ellipse selection;
+- Zoom;
 - Pan.
 
-### Formes disponibles
+### Available Shapes
 
-- ligne ;
-- cercle ;
-- ellipse ;
-- rectangle ;
-- triangle ;
-- étoile ;
-- hexagone ;
-- octogone ;
-- texte ;
-- image importée.
-
----
-
-## Paramètres génératifs
-
-L’outil repose sur un système de paramètres qui permet de produire des formes répétées, symétriques ou aléatoires.
-
-Paramètres disponibles selon les outils :
-
-- rotation ;
-- opacité ;
-- branches ;
-- offset ;
-- épaisseur de ligne ;
-- taille ;
-- step ;
-- smoothing ;
-- couleur fixe ;
-- couleur aléatoire ;
-- couleurs depuis palette ;
-- variation HSL ;
-- symétrie.
-
-Plusieurs paramètres peuvent être randomisés pour obtenir des effets graphiques rapidement.
+- line;
+- circle;
+- ellipse;
+- rectangle;
+- triangle;
+- star;
+- hexagon;
+- octagon;
+- text;
+- imported image.
 
 ---
 
-## Sélections
+## Generative Parameters
+
+The tool relies on a parameter system that allows producing repeated, symmetrical, or random shapes.
+
+Available parameters depending on the tools:
+
+- rotation;
+- opacity;
+- branches;
+- offset;
+- line thickness;
+- size;
+- step;
+- smoothing;
+- fixed colour;
+- random colour;
+- colours from palette;
+- HSL variation;
+- symmetry.
+
+Multiple parameters can be randomised to obtain graphic effects quickly.
+
+---
+
+## Selections
 
 <img width="764" height="790" alt="image" src="https://github.com/user-attachments/assets/626ddd86-4879-42c4-b75a-de9973293f68" />
 
-L’application dispose de plusieurs outils de sélection :
+The application has several selection tools:
 
-- lasso ;
-- sélection rectangulaire ;
-- sélection elliptique.
+- lasso;
+- rectangular selection;
+- elliptical selection.
 
-Comportements disponibles :
+Available behaviours:
 
-- sélection active visible avec contour animé ;
-- clic hors sélection pour désélectionner ;
-- double-clic sur l’outil de sélection pour désactiver la sélection ;
-- suppression des pixels sélectionnés ;
-- copie ;
-- découpe ;
-- collage sur un nouveau calque ;
-- déplacement des pixels sélectionnés ;
-- rotation des pixels sélectionnés ;
-- mise à l’échelle des pixels sélectionnés ;
-- déplacement de la sélection seule avec clic droit maintenu ;
-- ajout à la sélection ;
-- soustraction de la sélection ;
-- cercle parfait ;
-- carré parfait.
+- active selection visible with an animated outline;
+- click outside selection to deselect;
+- double-click on the selection tool to deactivate the selection;
+- deletion of selected pixels;
+- copy;
+- cut;
+- paste onto a new layer;
+- move selected pixels;
+- rotate selected pixels;
+- scale selected pixels;
+- move the selection itself by holding right-click;
+- add to selection;
+- subtract from selection;
+- perfect circle;
+- perfect square.
 
-Les sélections combinées conservent leur masque réel.  
-Une soustraction au lasso dans une sélection rectangulaire produit donc une vraie forme découpée, et non simplement un rectangle englobant.
+Combined selections retain their actual mask.  
+A lasso subtraction within a rectangular selection thus produces a truly cut-out shape, and not simply a bounding rectangle.
 
 ---
 
-## Dégradés
+## Gradients
 
 <img width="288" height="1278" alt="image" src="https://github.com/user-attachments/assets/e7e8259c-857e-4409-ad7a-fe7f25d0631b" />
 
-L’outil Gradient permet d’appliquer différents types de dégradés sur le calque actif.
+The Gradient tool allows applying different types of gradients to the active layer.
 
-Modes disponibles :
+Available modes:
 
-- 1 couleur vers transparent ;
-- 2 couleurs ;
-- 3 couleurs ;
+- 1 colour to transparent;
+- 2 colours;
+- 3 colours;
 - gradient eraser.
 
-Types de dégradés :
+Types of gradients:
 
-- linéaire ;
-- radial ;
-- angulaire ;
-- réfléchi ;
-- losange.
+- linear;
+- radial;
+- angular;
+- reflected;
+- diamond.
 
-Options disponibles :
+Available options:
 
-- aperçu miniature ;
-- inversion rapide des couleurs ;
-- édition des stops ;
-- couleurs sélectionnables depuis la palette Gradient ;
-- double-clic sur une couleur pour ouvrir le sélecteur natif ;
-- option **Existing pixels only** pour limiter l’effet aux pixels déjà présents ;
-- intensité réglable pour le mode eraser.
+- thumbnail preview;
+- quick colour inversion;
+- editing stops;
+- selectable colours from the Gradient palette;
+- double-click on a colour to open the native picker;
+- **Existing pixels only** option to limit the effect to pixels already present;
+- adjustable intensity for eraser mode.
 
 ---
 
@@ -241,20 +244,20 @@ Options disponibles :
 
 <img width="298" height="842" alt="image" src="https://github.com/user-attachments/assets/95d314e3-a7d4-4182-8b22-8c932c9b9901" />
 
-Generative Paint inclut un système de palettes locales.
+Generative Paint includes a system for local palettes.
 
-Fonctions disponibles :
+Available functions:
 
-- palette de couleurs principale ;
-- palette dédiée aux dégradés ;
-- sélection directe depuis le nuancier ;
-- import de palette ;
-- export de palette ;
-- sauvegarde locale ;
-- chargement de palettes enregistrées ;
-- suppression de palettes.
+- main colour palette;
+- dedicated gradient palette;
+- direct selection from the swatches;
+- import palette;
+- export palette;
+- local saving;
+- load saved palettes;
+- delete palettes.
 
-Les palettes sont stockées dans le dossier :
+Palettes are stored in the folder:
 
 ```text
 palettes/
@@ -262,31 +265,31 @@ palettes/
 
 ---
 
-## Images utilisateur
+## User Images
 
 <img width="302" height="798" alt="image" src="https://github.com/user-attachments/assets/47ffc343-e6aa-48d9-91fc-8708eaafe280" />
 
-Il est possible d’utiliser des images externes dans l’éditeur.
+It is possible to use external images in the editor.
 
-Les images utilisateur peuvent être placées dans le dossier :
+User images can be placed in the folder:
 
 ```text
 user_images/
 ```
 
-Elles peuvent ensuite être utilisées comme éléments graphiques dans l’interface.
+They can then be used as graphic elements in the interface.
 
 ---
 
-## Polices
+## Fonts
 
-Le dossier `fonts/` permet d’ajouter des polices utilisables par l’outil texte.
+The `fonts/` folder allows you to add fonts usable by the text tool.
 
 ```text
 fonts/
 ```
 
-Formats recommandés :
+Recommended formats:
 
 ```text
 .ttf
@@ -297,19 +300,19 @@ Formats recommandés :
 
 ---
 
-## Effets personnalisés
+## Custom Effects
 
 <img width="442" height="649" alt="image" src="https://github.com/user-attachments/assets/75cad875-c788-4cc7-a6f3-015195b84779" />
 
-Generative Paint peut charger des effets personnalisés depuis le dossier du custom node ou depuis le dossier :
+Generative Paint can load custom effects from the custom node folder or from the folder:
 
 ```text
 effects/
 ```
 
-Les scripts d’effets peuvent être écrits en JavaScript ou en Python selon leur intégration.
+Effect scripts can be written in JavaScript or Python depending on their integration.
 
-Exemples de noms reconnus :
+Examples of recognised names:
 
 ```text
 effect_example.js
@@ -318,21 +321,21 @@ my_effect.gp_effect.js
 my_effect.gp_effect.py
 ```
 
-Cette approche permet d’étendre l’éditeur sans modifier directement le cœur de l’application.
+This approach allows extending the editor without directly modifying the application's core.
 
 ---
 
 ## Installation
 
-1. Fermer ComfyUI.
+1. Close ComfyUI.
 
-2. Copier le dossier du custom node dans :
+2. Copy the custom node folder to:
 
 ```text
 ComfyUI/custom_nodes/Orion4D_generative_paint/
 ```
 
-3. Vérifier que la structure ressemble à ceci :
+3. Ensure the structure looks like this:
 
 ```text
 Orion4D_generative_paint/
@@ -351,37 +354,37 @@ Orion4D_generative_paint/
 └── user_images/
 ```
 
-4. Redémarrer ComfyUI.
+4. Restart ComfyUI.
 
-5. Ajouter le node :
+5. Add the node:
 
 ```text
 Orion4D Generative Paint Projects
 ```
 
-dans un workflow.
+into a workflow.
 
 ---
 
-## Utilisation rapide
+## Quick Start
 
-Flux typique :
+Typical workflow:
 
-1. Ajouter le node **Orion4D Generative Paint Projects** dans ComfyUI.
-2. Choisir un projet existant ou sélectionner `__new__`.
-3. Définir un nom de projet.
-4. Choisir un format prédéfini ou manuel.
-5. Cliquer sur **Open App**.
-6. Peindre, composer ou modifier l’image.
-7. Sauvegarder depuis l’interface.
-8. Revenir dans ComfyUI.
-9. L’image est mise à jour dans le node.
+1. Add the **Orion4D Generative Paint Projects** node in ComfyUI.
+2. Choose an existing project or select `__new__`.
+3. Define a project name.
+4. Choose a predefined or manual format.
+5. Click on **Open App**.
+6. Paint, compose, or modify the image.
+7. Save from the interface.
+8. Return to ComfyUI.
+9. The image is updated in the node.
 
 ---
 
-## Raccourcis clavier
+## Keyboard Shortcuts
 
-| Raccourci | Action |
+| Shortcut | Action |
 |---|---|
 | `B` | Brush |
 | `G` | Eraser |
@@ -390,24 +393,24 @@ Flux typique :
 | `V` | Move |
 | `R` | Rotate |
 | `E` | Clear active layer |
-| `Ctrl + C` | Copier la sélection |
-| `Ctrl + X` | Couper la sélection |
-| `Ctrl + V` | Coller sur un nouveau calque |
-| `Ctrl + D` | Désélectionner |
-| `Delete` / `Suppr` | Supprimer les pixels sélectionnés ou supprimer le calque selon le contexte |
-| `Alt + sélection` | Ajouter à la sélection active |
-| `Ctrl + sélection` | Soustraire de la sélection active |
-| `Maj + ellipse` | Cercle parfait |
-| `Maj + rectangle` | Carré parfait |
-| Clic droit maintenu | Déplacer la sélection active |
+| `Ctrl + C` | Copy selection |
+| `Ctrl + X` | Cut selection |
+| `Ctrl + V` | Paste onto a new layer |
+| `Ctrl + D` | Deselect |
+| `Delete` / `Del` | Delete selected pixels or delete the layer depending on context |
+| `Alt + selection` | Add to active selection |
+| `Ctrl + selection` | Subtract from active selection |
+| `Shift + ellipse` | Perfect circle |
+| `Shift + rectangle` | Perfect square |
+| Hold Right-Click | Move the active selection |
 
 ---
 
-## Dossiers du projet
+## Project Folders
 
 ### `web/`
 
-Contient l’interface et la logique côté navigateur.
+Contains the interface and browser-side logic.
 
 ```text
 web/generative_paint_comfy.html
@@ -417,17 +420,17 @@ web/generative_paint_node.js
 
 ### `projects/`
 
-Contient les projets sauvegardés.
+Contains the saved projects.
 
 ```text
 projects/
 ```
 
-Chaque projet utilise un nom sécurisé dérivé du nom saisi dans le node.
+Each project uses a safe name derived from the name entered in the node.
 
 ### `palettes/`
 
-Contient les palettes de couleurs.
+Contains the colour palettes.
 
 ```text
 palettes/
@@ -435,7 +438,7 @@ palettes/
 
 ### `gradient/`
 
-Contient les dégradés sauvegardés.
+Contains the saved gradients.
 
 ```text
 gradient/
@@ -443,7 +446,7 @@ gradient/
 
 ### `presets/`
 
-Contient les presets utilisés par l’interface.
+Contains the presets used by the interface.
 
 ```text
 presets/
@@ -451,7 +454,7 @@ presets/
 
 ### `user_images/`
 
-Contient les images utilisateur disponibles dans l’application.
+Contains the user images available in the application.
 
 ```text
 user_images/
@@ -459,7 +462,7 @@ user_images/
 
 ### `fonts/`
 
-Contient les polices ajoutées par l’utilisateur.
+Contains the fonts added by the user.
 
 ```text
 fonts/
@@ -467,7 +470,7 @@ fonts/
 
 ### `effects/`
 
-Contient les effets personnalisés.
+Contains custom effects.
 
 ```text
 effects/
@@ -475,22 +478,22 @@ effects/
 
 ---
 
-## Conseils d’utilisation
+## Usage Tips
 
-- Utiliser plusieurs calques pour garder un workflow flexible.
-- Dupliquer un calque avant une transformation importante.
-- Utiliser les sélections pour limiter les remplissages, dégradés et transformations.
-- Utiliser `Alt + sélection` et `Ctrl + sélection` pour construire des masques complexes.
-- Utiliser le bouton **Mute/Solo** pour isoler rapidement un calque pendant le travail.
-- Garder les projets importants dans le dossier `projects/`.
-- Éviter les noms de projets trop longs ou contenant des caractères spéciaux.
-- Recharger la liste des projets dans le node si un projet nouvellement créé n’apparaît pas immédiatement.
+- Use multiple layers to keep a flexible workflow.
+- Duplicate a layer before a major transformation.
+- Use selections to limit fills, gradients, and transformations.
+- Use `Alt + selection` and `Ctrl + selection` to build complex masks.
+- Use the **Mute/Solo** button to quickly isolate a layer while working.
+- Keep important projects in the `projects/` folder.
+- Avoid project names that are too long or contain special characters.
+- Reload the project list in the node if a newly created project does not appear immediately.
 
 ---
 
-## Développement
+## Development
 
-Le projet repose principalement sur trois fichiers :
+The project mainly relies on three files:
 
 ```text
 node.py
@@ -498,7 +501,7 @@ web/generative_paint_comfy.html
 web/generative-paint-web.js
 ```
 
-Le fichier suivant gère l’intégration du node dans l’interface ComfyUI :
+The following file manages the integration of the node into the ComfyUI interface:
 
 ```text
 web/generative_paint_node.js
@@ -506,90 +509,90 @@ web/generative_paint_node.js
 
 ---
 
-## Dépannage
+## Troubleshooting
 
-### Le projet ne s’ouvre pas
+### The project does not open
 
-Vérifier que le fichier projet est bien présent dans :
+Verify that the project file is present in:
 
 ```text
 projects/
 ```
 
-Vérifier aussi que ComfyUI a bien été redémarré après installation ou remplacement des fichiers.
+Also check that ComfyUI has been restarted after installation or replacing files.
 
 ---
 
-### Le navigateur garde une ancienne version de l’interface
+### The browser keeps an old version of the interface
 
-Faire un rechargement dur :
+Perform a hard reload:
 
 ```text
 Ctrl + F5
 ```
 
-ou vider le cache du navigateur pour l’adresse locale de ComfyUI.
+or clear the browser cache for the ComfyUI local address.
 
 ---
 
-### Le projet n’apparaît pas dans la liste
+### The project does not appear in the list
 
-Cliquer sur :
+Click on:
 
 ```text
 Refresh Projects
 ```
 
-dans le node.
+in the node.
 
-Si besoin, redémarrer ComfyUI.
+If necessary, restart ComfyUI.
 
 ---
 
-### L’image affichée dans le node n’est pas à jour
+### The image displayed in the node is not up to date
 
-Cliquer sur :
+Click on:
 
 ```text
 Refresh Projects
 ```
 
-ou relancer le workflow.
+or relaunch the workflow.
 
 ---
 
-### Le canvas n’a pas la taille attendue
+### The canvas does not have the expected size
 
-Pour un nouveau projet, la taille vient des réglages du node.
+For a new project, the size comes from the node settings.
 
-Pour un projet existant, la taille vient du projet sauvegardé.  
-C’est volontaire afin d’éviter de déformer une image existante.
-
----
-
-## Compatibilité
-
-Le custom node est conçu pour ComfyUI et un navigateur moderne.
-
-Navigateurs recommandés :
-
-- Chrome ;
-- Edge ;
-- Firefox récent.
-
-Le projet a été pensé pour une utilisation locale avec ComfyUI.
+For an existing project, the size comes from the saved project.  
+This is intentional to avoid distorting an existing image.
 
 ---
 
-## Limitations actuelles
+## Compatibility
 
-Cette première version est fonctionnelle, mais certaines limites peuvent encore exister :
+The custom node is designed for ComfyUI and a modern browser.
 
-- l’interface dépend du navigateur ;
-- certains raccourcis peuvent être capturés différemment selon le système ;
-- les très grands canvas peuvent consommer beaucoup de mémoire ;
-- les effets personnalisés demandent une structure de script correcte ;
-- le système de projet est local au dossier du custom node.
+Recommended browsers:
+
+- Chrome;
+- Edge;
+- Recent Firefox.
+
+The project was designed for local use with ComfyUI.
+
+---
+
+## Current Limitations
+
+This first version is functional, but certain limits may still exist:
+
+- the interface depends on the browser;
+- some shortcuts may be captured differently depending on the system;
+- very large canvases may consume a lot of memory;
+- custom effects require a correct script structure;
+- the project system is local to the custom node folder.
 
 ---
 <div align="center">
@@ -603,4 +606,3 @@ Cette première version est fonctionnelle, mais certaines limites peuvent encore
 </a>
 
 </div>
-
